@@ -1435,7 +1435,7 @@ function combinedTable(keys, label) {
   const legend = ds.map(d => `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:12px"><span style="width:10px;height:10px;border-radius:2px;background:${PROFIT_COLORS[d] || "#5c6bc0"}"></span>${esc(DEALERS[d].name)}</span>`).join("");
   const cell = v => `<td class="num${v < 0 ? " neg" : ""}">${v ? inr(v) : "-"}</td>`;
   return `<div class="dsmall" style="margin:0 0 6px">${legend}</div>
-    <div class="scroll"><table class="list"><tr><th>Month</th>${ds.map(d => `<th class="num">${esc(DEALERS[d].name)} Net Profit</th>`).join("")}<th class="num">Total Profit</th><th class="opt" style="width:20%"></th></tr>` +
+    <div class="scroll"><table class="list"><tr><th>Month</th>${ds.map(d => `<th class="num">${esc(DEALERS[d].name)}</th>`).join("")}<th class="num">Total Profit</th><th class="opt" style="width:20%"></th></tr>` +
     rowsN.map(r => `<tr><td>${label(r.k)}</td>${ds.map(d => cell(r[d])).join("")}<td class="num${r.total < 0 ? " neg" : ""}"><b>${inr(r.total)}</b></td><td class="opt">${bar(r)}</td></tr>`).join("") +
     `<tr class="total"><td>Total</td>${ds.map(d => `<td class="num">${inr(tot[d])}</td>`).join("")}<td class="num">${inr(tot.total)}</td><td class="opt"></td></tr></table></div>`;
 }
@@ -1746,7 +1746,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v01.12-1";
+const APP_VERSION = "v01.12-2";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
