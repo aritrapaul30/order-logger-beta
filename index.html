@@ -208,9 +208,9 @@
   <button data-tab="pay">Dealer Payments</button>
   <button data-tab="clients">Clients Payments</button>
   <button data-tab="profit">Profit</button>
+  <button data-tab="dash">Dashboard</button>
   <button data-tab="track">Tracking Search</button>
   <button data-tab="last">Last 5 Orders</button>
-  <button data-tab="dash">Dashboard</button>
 </nav>
 
 <!-- ============ ORDERS ============ -->
@@ -309,6 +309,7 @@
 <section class="tab" id="tab-profit">
   <div class="panel">
     <h2 id="profitTitle">Month-Wise Profit</h2>
+    <div class="dfilters" id="profitSeg"></div>
     <p class="hint">Delivered orders only, by order date. Profit = Commission + Cashback + Bulk extra. Net profit = Profit − Commission cut.</p>
     <div id="profitBox"><div class="empty">Press Connect to see your profits.</div></div>
   </div>
@@ -1382,8 +1383,27 @@ function renderMoney() {
   const all = Object.values(L.dealers).reduce((s, d) => s + d.money.due, 0);
   $("dueSub").textContent = `Delivered orders ${inr(toGet)} − received ${inr(got)} (after last year's due). All dealers together: ${inr(all)}.` +
     (pending ? ` Not counted yet: ${inr(pending)} for orders that aren't delivered.` : "");
-  $("profitTitle").textContent = `Month-Wise Profit · ${DEALERS[dealer].name}`;
-  const months = D.months, keys = Object.keys(months).sort().reverse();
+  renderProfit();
+}
+/* Profit tab: its own Sourav / Rahul / Combined selector. Only the year comes from the top bar. */
+let profitView = lsGet("profitView") || "combined";
+function renderProfit() {
+  const ds = Object.keys(L.dealers || {}); if (!ds.length) return;
+  if (profitView !== "combined" && !L.dealers[profitView]) profitView = "combined";
+  const order = [...Object.keys(DEALERS)].reverse();   // Sourav, Rahul
+  $("profitSeg").innerHTML = order.map(k => `<button class="dchip${profitView === k ? " on" : ""}" data-pv="${k}">${esc(DEALERS[k].name.split(" ")[0])}</button>`).join("") +
+    `<button class="dchip${profitView === "combined" ? " on" : ""}" data-pv="combined">Combined</button>`;
+  const yr = DATA_YEAR || year || "";
+  $("profitTitle").textContent = `Month-Wise Profit · ${profitView === "combined" ? "Combined" : DEALERS[profitView].name}${yr ? " · " + yr : ""}`;
+  let months;
+  if (profitView === "combined") {
+    months = {};
+    for (const d of Object.values(L.dealers)) for (const [k, m] of Object.entries(d.months)) {
+      const t = months[k] = months[k] || { orders: 0, com: 0, cb: 0, bx: 0, cut: 0 };
+      for (const f of ["orders", "com", "cb", "bx", "cut"]) t[f] += m[f];
+    }
+  } else months = L.dealers[profitView].months;
+  const keys = Object.keys(months).sort().reverse();
   if (!keys.length) { $("profitBox").innerHTML = `<div class="empty">No orders with amounts yet.</div>`; return; }
   const net = m => m.com + m.cb + m.bx - m.cut;
   const sum = ms => ms.reduce((t, m) => { for (const f of ["orders", "com", "cb", "bx", "cut"]) t[f] += m[f]; return t; }, { orders: 0, com: 0, cb: 0, bx: 0, cut: 0 });
@@ -1397,12 +1417,29 @@ function renderMoney() {
       <div class="kpi net"><div class="lbl">Net profit, all months</div><div class="val">${inr(net(tot))}</div></div>
       <div class="kpi"><div class="lbl">Commission cut, all months</div><div class="val">${inr(tot.cut)}</div></div>
       <div class="kpi net"><div class="lbl">All dealers, net profit</div><div class="val">${inr(allNet)}</div></div>
-    </div>
+    </div>` + (profitView === "combined" ? combinedTable(keys, label) : `
     <div class="scroll"><table class="list"><tr><th>Month</th><th class="num opt2">Orders</th><th class="num">Commission</th><th class="num opt">Cashback</th><th class="num opt">Bulk extra</th><th class="num opt2">Comm. cut</th><th class="num">Net profit</th><th class="opt" style="width:20%"></th></tr>` +
     keys.map(k => { const m = months[k], n = net(m);
       return `<tr><td>${label(k)}</td><td class="num opt2">${m.orders}</td><td class="num">${inr(m.com)}</td><td class="num opt">${inr(m.cb)}</td><td class="num opt">${inr(m.bx)}</td><td class="num opt2">${inr(m.cut)}</td><td class="num ${n < 0 ? "neg" : ""}"><b>${inr(n)}</b></td><td class="opt"><div class="bar" style="width:${Math.abs(n) / max * 100}%;${n < 0 ? "background:var(--err)" : ""}"></div></td></tr>`; }).join("") +
-    `<tr class="total"><td>Total</td><td class="num opt2">${tot.orders}</td><td class="num">${inr(tot.com)}</td><td class="num opt">${inr(tot.cb)}</td><td class="num opt">${inr(tot.bx)}</td><td class="num opt2">${inr(tot.cut)}</td><td class="num">${inr(net(tot))}</td><td class="opt"></td></tr></table></div>`;
+    `<tr class="total"><td>Total</td><td class="num opt2">${tot.orders}</td><td class="num">${inr(tot.com)}</td><td class="num opt">${inr(tot.cb)}</td><td class="num opt">${inr(tot.bx)}</td><td class="num opt2">${inr(tot.cut)}</td><td class="num">${inr(net(tot))}</td><td class="opt"></td></tr></table></div>`);
 }
+// Combined view: Rahul net, Sourav net, total, and a bar split by dealer colour.
+const PROFIT_COLORS = { rahul: "var(--mid)", sourav: "#e08a00" };
+function combinedTable(keys, label) {
+  const ds = Object.keys(DEALERS), netOf = m => m ? m.com + m.cb + m.bx - m.cut : 0;
+  const rowsN = keys.map(k => { const r = { k, total: 0 }; ds.forEach(d => { r[d] = netOf(L.dealers[d] && L.dealers[d].months[k]); r.total += r[d]; }); return r; });
+  const max = Math.max(...rowsN.map(r => ds.reduce((t, d) => t + Math.max(0, r[d]), 0)), 1);
+  const tot = { total: 0 }; ds.forEach(d => tot[d] = 0); rowsN.forEach(r => { ds.forEach(d => tot[d] += r[d]); tot.total += r.total; });
+  const bar = r => `<div style="display:flex;height:8px;border-radius:4px;overflow:hidden;width:${ds.reduce((t, d) => t + Math.max(0, r[d]), 0) / max * 100}%;min-width:2px">` +
+    ds.map(d => r[d] > 0 ? `<span title="${esc(DEALERS[d].name)} ${inr(r[d])}" style="flex:${r[d]};background:${PROFIT_COLORS[d] || "#5c6bc0"}"></span>` : "").join("") + `</div>`;
+  const legend = ds.map(d => `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:12px"><span style="width:10px;height:10px;border-radius:2px;background:${PROFIT_COLORS[d] || "#5c6bc0"}"></span>${esc(DEALERS[d].name)}</span>`).join("");
+  const cell = v => `<td class="num${v < 0 ? " neg" : ""}">${v ? inr(v) : "-"}</td>`;
+  return `<div class="dsmall" style="margin:0 0 6px">${legend}</div>
+    <div class="scroll"><table class="list"><tr><th>Month</th>${ds.map(d => `<th class="num">${esc(DEALERS[d].name)} Net Profit</th>`).join("")}<th class="num">Total Profit</th><th class="opt" style="width:20%"></th></tr>` +
+    rowsN.map(r => `<tr><td>${label(r.k)}</td>${ds.map(d => cell(r[d])).join("")}<td class="num${r.total < 0 ? " neg" : ""}"><b>${inr(r.total)}</b></td><td class="opt">${bar(r)}</td></tr>`).join("") +
+    `<tr class="total"><td>Total</td>${ds.map(d => `<td class="num">${inr(tot[d])}</td>`).join("")}<td class="num">${inr(tot.total)}</td><td class="opt"></td></tr></table></div>`;
+}
+$("profitSeg").addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (!b) return; profitView = b.dataset.pv; lsSet("profitView", profitView); renderProfit(); });
 function resetPayForm() { for (const [k] of PAY_FIELDS) field("p.", k).value = ""; field("p.", "date").value = isoDate(today()); }
 $("btnAddPay").addEventListener("click", async () => {
   const data = {}, problems = [];
@@ -1709,7 +1746,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v28.11-1";
+const APP_VERSION = "v01.12-1";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
