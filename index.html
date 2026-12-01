@@ -1376,7 +1376,7 @@ function clearDealerRow(S, k, r) { for (const col of Object.values(PAYMENT_COLS)
 
 /* ======================= dealer payments + profit ======================= */
 function renderMoney() {
-  const D = L.dealers[dealer]; if (!D) return;
+  const D = L.dealers[dealer]; if (!D) { renderProfit(); return; }   // the Profit tab doesn't follow the top dealer
   const { toGet, got, due, pending } = D.money;
   $("dueLbl").textContent = `Payment Still Due From ${DEALERS[dealer].name}`;
   $("dueAmt").textContent = inr(due); $("dueAmt").classList.toggle("neg", due < 0);
@@ -1410,7 +1410,8 @@ function renderProfit() {
   const tot = sum(keys.map(k => months[k]));
   const allNet = net(sum(Object.values(L.dealers).flatMap(d => Object.values(d.months))));
   const max = Math.max(...keys.map(k => Math.abs(net(months[k]))), 1);
-  const thisMonth = isoDate(today()).slice(0, 7), cur = months[thisMonth];
+  // For a past year, show its last month instead of today's month.
+  const nowM = isoDate(today()).slice(0, 7), thisMonth = keys[0] && keys[0].slice(0, 4) !== nowM.slice(0, 4) ? keys[0] : nowM, cur = months[thisMonth];
   const label = k => new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
   $("profitBox").innerHTML = `<div class="kpis">
       <div class="kpi net"><div class="lbl">Net profit, ${label(thisMonth)}</div><div class="val">${inr(cur ? net(cur) : 0)}</div></div>
@@ -1746,7 +1747,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v01.12-2";
+const APP_VERSION = "v01.12-3";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
