@@ -659,8 +659,9 @@ function learnDealer(sh) {
   for (const n of nums) {
     const amt = n >= FIRST_DATA_ROW ? (num(sh.value(n, ORDER_COLS.amount)) || 0) : 0;
     const com = n >= FIRST_DATA_ROW ? (num(sh.value(n, COMMISSION_COL)) || 0) : 0;   // Google sends the calculated value
-    const delivered = String(sh.value(n, ORDER_COLS.status) || "").trim().toLowerCase() === "delivered";
-    if (delivered) toGet += amt + com; else pending += amt + com;
+    const stRaw = String(sh.value(n, ORDER_COLS.status) || "").trim().toLowerCase();
+    const delivered = stRaw.includes("deliver") || (!stRaw && (amt || com));   // blank status = older sheets (offline sales etc.)
+    if (delivered) toGet += amt + com; else if (!/cancel|return/.test(stRaw)) pending += amt + com;   // cancelled / returned never become due
     got += num(sh.value(n, PAYMENT_COLS.amount)) || 0;
     if (n < FIRST_DATA_ROW || !hasKey(sh, n)) continue;
     const r = readOrderRow(sh, n); D.rows[n] = r;
@@ -668,14 +669,25 @@ function learnDealer(sh) {
     if (!DONE_STATUSES.includes(st)) D.incomplete.push(r);
     if (st === OFD.toLowerCase()) D.ofd.push(r);
     if (r.tracking) { const t = r.tracking.trim().toUpperCase(); (D.tracking[t] = D.tracking[t] || []).push(r); }
-    if (r.dateObj && st === "delivered") {
-      const cb = num(r.cashback) || 0, bx = num(r.bulk_extra) || 0, cut = num(r.commission_cut) || 0;
-      if (amt || com || cb || bx || cut) {
-        const key = `${r.dateObj.getFullYear()}-${String(r.dateObj.getMonth() + 1).padStart(2, "0")}`;
-        const m = D.months[key] = D.months[key] || { orders: 0, com: 0, cb: 0, bx: 0, cut: 0 };
-        m.orders++; m.com += com; m.cb += cb; m.bx += bx; m.cut += cut;
-      }
-    }
+  }
+  // Month-wise profit, same rules as the Dashboard so both tabs agree:
+  //  - counts a row if its status mentions "deliver" (e.g. "Delivered", "6 Delivered"),
+  //    or if the status is blank but it has money (older sheets: offline sales, extra commission rows);
+  //  - a row with no order date takes the date of the row above (rows at the very top take the first date below).
+  let lastKey = null; const waiting = [];
+  const addTo = (key, x) => { const m = D.months[key] = D.months[key] || { orders: 0, com: 0, cb: 0, bx: 0, cut: 0 };
+    m.orders += x.orders; m.com += x.com; m.cb += x.cb; m.bx += x.bx; m.cut += x.cut; };
+  for (const n of nums) {
+    if (n < FIRST_DATA_ROW) continue;
+    const x = { orders: 1, com: num(sh.value(n, COMMISSION_COL)) || 0, cb: num(sh.value(n, ORDER_COLS.cashback)) || 0,
+      bx: num(sh.value(n, ORDER_COLS.bulk_extra)) || 0, cut: num(sh.value(n, ORDER_COLS.commission_cut)) || 0 };
+    const amt = num(sh.value(n, ORDER_COLS.amount)) || 0, d = sh.date(n, ORDER_COLS.date);
+    const key = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` : null;
+    if (key) { lastKey = key; waiting.splice(0).forEach(w => addTo(key, w)); }
+    const st = String(sh.value(n, ORDER_COLS.status) || "").trim().toLowerCase();
+    if (!(st.includes("deliver") || (!st && (amt || x.com)))) continue;
+    if (!(amt || x.com || x.cb || x.bx || x.cut)) continue;
+    if (key || lastKey) addTo(key || lastKey, x); else waiting.push(x);
   }
   D.money = { toGet, got, due: toGet - got, pending };
   D.payments = [];
@@ -1747,7 +1759,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v01.12-3";
+const APP_VERSION = "v01.12-4";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
