@@ -1402,7 +1402,7 @@ let profitView = lsGet("profitView") || "combined";
 function renderProfit() {
   const ds = Object.keys(L.dealers || {}); if (!ds.length) return;
   if (profitView !== "combined" && !L.dealers[profitView]) profitView = "combined";
-  const order = [...Object.keys(DEALERS)].reverse();   // Sourav, Rahul
+  const order = Object.keys(DEALERS);   // same order as the top dealer filter
   $("profitSeg").innerHTML = order.map(k => `<button class="dchip${profitView === k ? " on" : ""}" data-pv="${k}">${esc(DEALERS[k].name.split(" ")[0])}</button>`).join("") +
     `<button class="dchip${profitView === "combined" ? " on" : ""}" data-pv="combined">Combined</button>`;
   const yr = DATA_YEAR || year || "";
@@ -1759,7 +1759,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v01.12-4";
+const APP_VERSION = "v03.12-1";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
