@@ -107,6 +107,9 @@
   .duebox.owe { background:linear-gradient(135deg, #fdecea, #ffd6d1); border-color:#e53935; }
   .duebox .lbl { font-size:14px; font-weight:700; color:#8a4b00; text-transform:uppercase; letter-spacing:.05em; }
   .duebox.owe .lbl { color:#8e1c17; }
+  .duebox .oldest { margin-top:10px; padding-top:10px; border-top:1px dashed rgba(138,75,0,.35); font-size:14.5px; color:#5d3a00; line-height:1.45; }
+  .duebox .oldest .big { font-size:20px; font-weight:800; color:#d84315; }
+  .duebox .oldest .it { font-weight:700; color:#3b2a14; }
   .duebox .amt { font-size:clamp(34px, 9vw, 46px); font-weight:800; color:#d84315; line-height:1.15; margin:2px 0 6px; font-variant-numeric:tabular-nums; }
   .duebox.owe .amt { color:#c62828; }
   .duebox .sub { font-size:13.5px; color:#6d4c1f; }
@@ -200,6 +203,7 @@
     <div class="seg" id="dealerSeg"></div>
     <button class="hbtn primary" id="btnConnect">Connect</button>
     <button class="hbtn" id="btnSettings">Shortcuts</button>
+    <button class="hbtn" id="btnNewYear" hidden title="Create next year's dealer sheets">Start next year</button>
   </div>
 </header>
 <nav>
@@ -262,7 +266,9 @@
     <div class="lbl" id="dueLbl">Payment still due to you</div>
     <div class="amt" id="dueAmt">₹ –</div>
     <div class="sub" id="dueSub">Press Connect to see the amount.</div>
+    <div class="oldest" id="dueOldest" hidden></div>
   </div>
+  <div id="carryNote" style="max-width:1000px;margin:0 auto"></div>
   <div class="panel">
     <h2>Payment Received From The Dealer</h2>
     <p class="hint">Goes into the dealer sheet's payment columns (Payment date, Sender, Bank, Got).</p>
@@ -275,12 +281,6 @@
     <p class="hint">Newest entry first, for the dealer selected at the top. Tap Edit to fix a wrong entry.</p>
     <div id="lastPays"><div class="empty">Press Connect to see payments.</div></div>
     <div id="lastPayNote"></div>
-  </div>
-  <div class="panel">
-    <h2>New Year Sheets</h2>
-    <p class="hint">Creates next year's folder with a fresh sheet for each dealer (same layout, no orders), and carries this year's LEFT over as a negative "Previous Year Due". Payment Details stays one file.</p>
-    <button class="btn ghost" id="btnNewYear">Start next year</button>
-    <div id="yearNote"></div>
   </div>
 </section>
 
@@ -652,6 +652,45 @@ function readOrderRow(sh, n) {
 }
 const hasKey = (sh, n) => KEY_COLS.some(c => { const v = sh.value(n, c); return v !== null && v.trim() !== ""; });
 
+/* Oldest delivery the dealer hasn't fully paid for. Payments clear the oldest delivery first,
+   after first clearing last year's due ("Previous Year Due" row). A part-paid delivery still counts as unpaid. */
+const daysBetween = (a, b) => Math.round((b - a) / 86400000);
+const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+function itemLabel(platform, model, qty) {
+  const p = String(platform || "");
+  if (/rupay/i.test(p)) return "Rupay Transaction";
+  if (/offline/i.test(p)) return "Offline";
+  if (model) return model + (qty >= 2 ? ` ×${qty}` : "");
+  return p.replace(/\d/g, "").trim() || "COD commission";
+}
+function oldestUnpaid(sh, nums) {
+  const bills = []; let paid = 0, carry = 0, last = null;
+  for (const n of nums) {
+    const got = num(sh.value(n, PAYMENT_COLS.amount)) || 0;
+    if (got) {
+      const who = (String(sh.value(n, PAYMENT_COLS.sender) || "") + " " + String(sh.value(n, PAYMENT_COLS.bank) || "")).toLowerCase();
+      if (who.includes("previous year due")) carry -= got; else paid += got;   // carry-over is stored as a negative payment
+    }
+    if (n < FIRST_DATA_ROW) continue;
+    const amt = num(sh.value(n, ORDER_COLS.amount)) || 0, com = num(sh.value(n, COMMISSION_COL)) || 0;
+    let od = sh.date(n, ORDER_COLS.date); if (od) last = od; else od = last;   // undated rows take the date above
+    const st = String(sh.value(n, ORDER_COLS.status) || "").trim().toLowerCase();
+    if (!(st.includes("deliver") || (!st && (amt || com))) || amt + com <= 0) continue;
+    // The dealer owes from the delivery date; if it's missing or looks wrong (before the order or 60+ days after), the order date is used.
+    const del = sh.date(n, ORDER_COLS.delivery_date);
+    let day = od || del;
+    if (del && od) { const g = daysBetween(midnight(od), midnight(del)); if (g >= 0 && g <= 60) day = del; }
+    if (!day) continue;
+    bills.push({ row: n, day: midnight(day), bill: amt + com,
+      item: itemLabel(sh.value(n, ORDER_COLS.platform), String(sh.value(n, ORDER_COLS.model) || "").trim(), num(sh.value(n, ORDER_COLS.qty)) || 1) });
+  }
+  bills.sort((a, b) => a.day - b.day || a.row - b.row);
+  const avail = paid - carry;
+  if (avail < -1) return { past: true, short: -avail };   // last year's due isn't cleared yet
+  let cum = 0;
+  for (const b of bills) { cum += b.bill; if (cum > avail + 1) return { ...b, left: cum - avail }; }
+  return null;   // everything delivered is paid for
+}
 function learnDealer(sh) {
   const D = { rows: {}, incomplete: [], ofd: [], tracking: {}, months: {}, money: null };
   let toGet = 0, got = 0, pending = 0;
@@ -690,6 +729,13 @@ function learnDealer(sh) {
     if (key || lastKey) addTo(key || lastKey, x); else waiting.push(x);
   }
   D.money = { toGet, got, due: toGet - got, pending };
+  D.oldest = oldestUnpaid(sh, nums);
+  // The "Previous Year Due" row (last year's LEFT carried in as a negative payment), for the carry-over check.
+  D.carry = null;
+  for (const n of nums) {
+    const who = (String(sh.value(n, PAYMENT_COLS.sender) || "") + " " + String(sh.value(n, PAYMENT_COLS.bank) || "")).toLowerCase();
+    if (who.includes("previous year due")) { D.carry = { row: n, owed: -(num(sh.value(n, PAYMENT_COLS.amount)) || 0) }; break; }
+  }
   D.payments = [];
   for (const n of nums) if (n >= FIRST_DATA_ROW && Object.values(PAYMENT_COLS).some(c => sh.value(n, c) !== null))
     D.payments.push({ row: n, date: sh.date(n, PAYMENT_COLS.date), sender: sh.value(n, PAYMENT_COLS.sender), bank: sh.value(n, PAYMENT_COLS.bank), amount: num(sh.value(n, PAYMENT_COLS.amount)) });
@@ -730,6 +776,7 @@ function parseClients(sh) {
 
 function learn() {
   if (!DATA) return;
+  setTimeout(checkCarry, 1500);   // after the screen is drawn
   const S = sheetsFrom(DATA);
   const N = { dealers: {}, lists: {}, pinAddr: {}, paidByFor: {}, paidByForCard: {}, mobiles: [], clients: [], clientsLegacy: false };
   const add = (key, v) => { if (v === null || v === undefined || String(v).trim() === "") return; (N.lists[key] = N.lists[key] || []).push(String(v).trim()); };
@@ -1395,8 +1442,66 @@ function renderMoney() {
   const all = Object.values(L.dealers).reduce((s, d) => s + d.money.due, 0);
   $("dueSub").textContent = `Delivered orders ${inr(toGet)} − received ${inr(got)} (after last year's due). All dealers together: ${inr(all)}.` +
     (pending ? ` Not counted yet: ${inr(pending)} for orders that aren't delivered.` : "");
+  renderOldest(D);
+  renderCarry(D);
   renderProfit();
 }
+function renderOldest(D) {
+  const box = $("dueOldest"), o = D.oldest, today = midnight(new Date());
+  const dt = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const ago = n => n <= 0 ? "today" : n === 1 ? "1 day" : `${n} days`;
+  box.hidden = false;
+  if (D.money.due <= 1) { box.innerHTML = "Every delivered order is paid for."; return; }
+  if (!o) { box.hidden = true; return; }
+  if (o.past) {
+    // Last year's due isn't cleared yet, so the oldest unpaid delivery is in an earlier sheet. The Dashboard data has those.
+    const L2 = DASH.loadedAt && DASH.ledger[dealer];
+    if (L2 && L2.oldestItem) { const b = L2.oldestItem, d = new Date(+b.day.slice(0, 4), +b.day.slice(5, 7) - 1, +b.day.slice(8, 10));
+      box.innerHTML = oldestHtml(dt(d), daysBetween(d, today), b.item, b.left, ago); return; }
+    box.innerHTML = `Last year's due isn't cleared yet (${inr(o.short)} left), so the oldest unpaid delivery is in an earlier sheet. <a href="#" id="oldestLoad">Check earlier years</a>`;
+    $("oldestLoad").onclick = e => { e.preventDefault(); box.innerHTML = "Reading earlier years…"; DASH.after = () => renderOldest(L.dealers[dealer] || D); loadDash(); };
+    return;
+  }
+  box.innerHTML = oldestHtml(dt(o.day), daysBetween(o.day, today), o.item, o.left, ago);
+}
+/* ---------- carry-over check ----------
+   After the data is on screen, ask (in the background) for last year's LEFT. If this year's
+   "Previous Year Due" no longer matches, show a note with an Update button. Nothing is written without the tap. */
+let CARRY = null, carryAsked = {};
+function checkCarry() {
+  const y = DATA_YEAR || shownYear(); if (!remote || !y) return;
+  if (carryAsked[y] && Date.now() - carryAsked[y] < 10 * 60000) return;   // at most every 10 minutes per year
+  carryAsked[y] = Date.now();
+  apiOnce({ action: "prevLeft", year: y }, remote)
+    .then(j => { CARRY = { year: y, prev: j.prev, left: j.left || {} }; renderMoney(); })
+    .catch(() => { carryAsked[y] = 0; });   // try again next time; never block the app
+}
+function renderCarry(D) {
+  const box = $("carryNote"); box.innerHTML = "";
+  if (!CARRY || CARRY.year !== (DATA_YEAR || shownYear()) || !CARRY.prev) return;
+  const left = CARRY.left[dealer]; if (left === undefined) return;
+  const now = D.carry ? D.carry.owed : 0;
+  if (Math.abs(left - now) <= 1) return;   // rounding (e.g. ₹33,624.47 vs ₹33,625) is not a change
+  const name = DEALERS[dealer].name;
+  box.innerHTML = `<div class="note warn">${CARRY.prev}'s due for ${esc(name)} changed. This sheet carries ${inr(now)} as "Previous Year Due", but ${CARRY.prev}'s LEFT is now <b>${inr(left)}</b>.
+    <div class="actions" style="margin-top:8px"><button class="btn small" id="carryFix">Update to ${inr(left)}</button></div></div>`;
+  $("carryFix").onclick = async () => {
+    if (!confirm(`Change ${name}'s "Previous Year Due" in the ${CARRY.year} sheet to ${inr(left)} (written as −${inr(left).replace("₹", "")})?`)) return;
+    $("carryFix").disabled = true;
+    try {
+      await withData(S => {
+        const sh = S[dealer], row = D.carry ? D.carry.row : 2;
+        if (!D.carry) sh.set(row, PAYMENT_COLS.sender, "Previous Year Due");
+        sh.set(row, PAYMENT_COLS.amount, -Math.round(left * 100) / 100);
+        return {};
+      });
+      box.innerHTML = `<div class="note ok">✔ Updated. ${esc(name)}'s "Previous Year Due" is now ${inr(left)}.</div>`;
+    } catch (e) { box.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
+  };
+}
+const oldestHtml = (date, n, item, left, ago) =>
+  `<div>Oldest unpaid delivery: <b>${date}</b> · <span class="it">${esc(item)}</span></div>` +
+  `<div><span class="big">${ago(n)}</span> since that delivery · ${inr(left)} still due on it</div>`;
 /* Profit tab: its own Sourav / Rahul / Combined selector. Only the year comes from the top bar. */
 let profitView = lsGet("profitView") || "combined";
 function renderProfit() {
@@ -1759,7 +1864,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v04.12-1";
+const APP_VERSION = "v04.12-3";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
@@ -1934,7 +2039,7 @@ function renderYear() {
   else if (shown && shown !== last) html = `<div class="yearbar old">You're looking at ${shown}. New orders go into the ${shown} sheets. <button class="btn small ghost" data-year="${last}">Go to ${last}</button></div>`;
   if (MISSING.length) html += `<div class="yearbar old">Not found in Drive: ${esc(MISSING.join(", "))}. Check the "Digital Den" folder.</div>`;
   document.querySelectorAll(".yearbanner").forEach(el => el.innerHTML = html);
-  if (last) $("btnNewYear").textContent = `Start ${+last + 1}`;
+  if (last) { $("btnNewYear").textContent = `Start ${+last + 1}`; $("btnNewYear").hidden = false; }
 }
 async function switchYear(y) {
   year = y; lsSet("year", y); resetOrderForm(); note("orderNote");
@@ -1949,12 +2054,14 @@ document.addEventListener("click", e => {
 $("btnNewYear").addEventListener("click", () => startYear(String(+latestYear() + 1)));
 async function startYear(to) {
   if (!confirm(`Create the ${to} folder with new Rahul and Sourav sheets?\n\n${latestYear()}'s LEFT will be carried over as "Previous Year Due". ${latestYear()}'s sheets are not changed.`)) return;
-  note("yearNote", "info", `Creating ${to}… this can take up to a minute.`);
+  const btn = $("btnNewYear"), was = btn.textContent;
+  btn.disabled = true; btn.textContent = `Creating ${to}…`;
   try {
     const j = await api({ action: "newYear", to });
     DATA = j.data; DATA_SEQ++; year = j.year; lsSet("year", year); renderYear(); learn(); setStatus();
-    note("yearNote", "ok", `✔ ${to} is ready. New orders now go into the ${to} sheets.`);
-  } catch (e) { note("yearNote", "err", esc(e.message)); }
+    alert(`✔ ${to} is ready. New orders now go into the ${to} sheets.`);
+  } catch (e) { alert(e.message); btn.textContent = was; }
+  finally { btn.disabled = false; }
 }
 function setStatus() { $("fileStatus").textContent = `Connected · ${shownYear()} · ${Object.keys(DEALERS).map(k => DEALERS[k].name).join(", ")} + Payment Details`; }
 
@@ -2068,7 +2175,7 @@ function dashNames() {
 function dashLedger() {
   const today = dToday(); DASH.ledger = {};
   for (const dk of Object.keys(DEALERS)) {
-    const bills = DASH.rows.filter(r => r.dealer === dk && r.amount + r.com > 0);
+    const bills = DASH.rows.filter(r => r.dealer === dk && r.amount + r.com > 0 && isDelivered(r));   // only delivered orders are owed
     for (const r of bills) {
       // The dealer owes from the delivery date. If that is missing or looks wrong, the order date is used.
       let day = r.date || `${r.year}-01-01`, real = !r.est && !!r.date;
@@ -2086,13 +2193,14 @@ function dashLedger() {
       else if (b.billReal) b.waitDays = Math.max(0, dDays(b.billDay, today));
     }
     const totalPaid = pays.reduce((s, p) => s + p.got, 0);
-    let rem = billed - totalPaid, oldest = null; const age = [0, 0, 0, 0, 0];
+    let rem = billed - totalPaid, oldest = null, oldestItem = null; const age = [0, 0, 0, 0, 0];
     for (let i = bills.length - 1; i >= 0 && rem > 1; i--) {
       const b = bills[i], part = Math.min(b.amount + b.com, rem), a = dDays(b.billDay, today);
       rem -= part; oldest = b.billDay; age[a <= 7 ? 0 : a <= 15 ? 1 : a <= 30 ? 2 : a <= 60 ? 3 : 4] += part;
+      oldestItem = { day: b.billDay, left: part, item: itemLabel(b.platform, b.model, b.units) };
     }
     const last = pays.filter(p => !p.est).pop() || null;
-    DASH.ledger[dk] = { owed: billed - totalPaid, age, oldest, lastPay: last && last.date,
+    DASH.ledger[dk] = { owed: billed - totalPaid, age, oldest, oldestItem, lastPay: last && last.date,
       lastAmt: last ? pays.filter(p => p.date === last.date).reduce((s, p) => s + p.got, 0) : 0 };
   }
 }
@@ -2133,6 +2241,7 @@ async function loadDash(force) {
     all.forEach(dashTake);
     DASH.years = years; DASH.loadedAt = new Date();
     dashNames(); dashLedger(); renderDash();
+    if (DASH.after) { const f = DASH.after; DASH.after = null; f(); }
   } catch (e) { $("dashBox").innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
   finally { DASH.loading = false; }
 }
