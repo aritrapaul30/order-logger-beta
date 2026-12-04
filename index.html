@@ -1759,7 +1759,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v03.12-1";
+const APP_VERSION = "v04.12-1";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
@@ -2286,6 +2286,7 @@ function renderDash() {
   const rows = dashFilter(), tot = dTotal(rows), ps = payStats(rows);
   const latest = DASH.years[DASH.years.length - 1], today = dToday();
   const dks = Object.keys(DEALERS).filter(dk => DASH.dealerF === "both" || dk === DASH.dealerF);
+  const ov = rs => rs.reduce((t, r) => t + r.amount + r.com, 0);   // Return amount: order amount + commission (matches the sheet's TOTAL)
   const dueOf = dk => (DASH.left[dk] || {})[latest] || 0;
   const dues = dks.reduce((s, dk) => s + dueOf(dk), 0);
   const named = rows.filter(r => r.mkey);
@@ -2306,6 +2307,7 @@ function renderDash() {
     <div class="kpis">
       <div class="kpi net"><div class="lbl">My profit</div><div class="val">${inr(tot.net)}</div><div class="sub">after paying clients their share</div></div>
       <div class="kpi"><div class="lbl">Orders delivered</div><div class="val">${dCount(tot.orders)}</div><div class="sub">${dPl(tot.units, "item")} sold</div></div>
+      <div class="kpi"><div class="lbl">Total order value</div><div class="val">${inr(ov(rows))}</div><div class="sub">${DASH.dealerF === "both" ? dks.map(dk => `${esc(DEALERS[dk].name.split(" ")[0])} ${inr(ov(rows.filter(r => r.dealer === dk)))}`).join(" · ") : "order amount + commission"}</div></div>
       <div class="kpi"><div class="lbl">Profit per item</div><div class="val">${inr(tot.units ? tot.net / tot.units : 0)}</div><div class="sub">average on each item sold</div></div>
       <div class="kpi"><div class="lbl">Profit per ₹100 spent</div><div class="val">₹${tot.amount ? (tot.net / tot.amount * 100).toFixed(2) : "0.00"}</div><div class="sub">for every ₹100 I pay to buy</div></div>
       <div class="kpi"><div class="lbl">Days to get paid</div><div class="val">${dDaysTxt(ps.avg)}</div><div class="sub">average, from delivery to payment</div></div>
