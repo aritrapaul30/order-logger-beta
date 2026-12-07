@@ -76,6 +76,7 @@
   .btn { border:0; border-radius:18px; padding:9px 18px; font:inherit; font-weight:600; cursor:pointer; background:var(--mid); color:#fff; }
   .btn.ghost { background:#e3e9e7; color:#2b3a37; }
   .btn.warn { background:#fb8c00; }
+  .btn.decline { background:#e53935; }
   .btn.small { padding:6px 12px; font-size:13.5px; }
   .btn.trkadd { background:var(--mid); color:#fff; }
   .incinfo .pkgname { font-size:13.5px; color:#2b3a37; font-weight:600; }
@@ -154,9 +155,20 @@
   .ihead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
   .ihead h2 { margin:0; }
   /* card milestones */
-  .chold { margin:18px 0 8px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
-  .chold h3 { margin:0; font-size:16.5px; color:var(--dark); }
-  .chold .csum { font-size:13px; color:#5b6866; }
+  details.chold { margin:12px 0 0; border:1px solid #d5ebe4; border-radius:12px; background:#fff; }
+  details.chold > summary { list-style:none; cursor:pointer; padding:12px 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  details.chold > summary::-webkit-details-marker { display:none; }
+  details.chold > summary::after { content:"▾"; margin-left:auto; color:#5b6866; transition:transform .2s; }
+  details.chold[open] > summary::after { transform:rotate(180deg); }
+  details.chold h3 { margin:0; font-size:16.5px; color:var(--dark); }
+  details.chold .csum { font-size:13px; color:#5b6866; }
+  details.chold .cgrid { padding:0 12px 12px; }
+  .csugg { border-radius:12px; padding:12px 14px; margin:0 0 12px; background:linear-gradient(135deg,#fff8e6,#fff1d6); border:1px solid #f5d7a1; }
+  .csugg h4 { margin:0 0 8px; font-size:14.5px; color:#8a4b00; }
+  .csugg ol { margin:0; padding-left:20px; }
+  .csugg li { margin:4px 0; font-size:13.5px; color:#3b2a14; line-height:1.4; }
+  .csugg li b { color:#15201e; }
+  .csugg .why { color:#8a6d3b; }
   .cgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:12px; }
   .ccard { position:relative; border-radius:14px; padding:14px 14px 12px; background:linear-gradient(135deg,#fbfefd 0%,#eef7f4 100%); border:1px solid #d5ebe4; box-shadow:0 1px 2px rgba(0,0,0,.04); overflow:hidden; }
   .ccard::before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--cc,#128c7e); }
@@ -173,8 +185,9 @@
   .cbar { position:relative; height:12px; border-radius:8px; background:#dde8e5; overflow:visible; }
   .cbar .fill { height:100%; border-radius:8px; background:linear-gradient(90deg, color-mix(in srgb, var(--cc,#128c7e) 70%, #fff), var(--cc,#128c7e)); transition:width .5s; }
   .cbar .tick { position:absolute; top:-4px; bottom:-4px; width:2px; background:#15201e; opacity:.55; border-radius:1px; }
-  .cbar .tick::after { content:"today"; position:absolute; top:-15px; left:50%; transform:translateX(-50%); font-size:9.5px; color:#5b6866; font-weight:700; }
-  .ccard .cgo { margin-top:9px; font-size:13.5px; color:#15201e; }
+  .cbar .tick::after { content:"today"; position:absolute; top:calc(100% + 1px); left:50%; transform:translateX(-50%); font-size:9.5px; line-height:1; color:#5b6866; font-weight:700; white-space:nowrap; }
+  .cbar { margin-bottom:18px; }
+  .ccard .cgo { margin-top:2px; font-size:13.5px; color:#15201e; }
   .ccard .cgo b { color:var(--cc,#128c7e); }
   .ccard .cmeta { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; }
   .ccard .chip { font-size:11.5px; background:#fff; border:1px solid #d5ebe4; border-radius:12px; padding:2px 8px; color:#3b4a47; }
@@ -416,6 +429,14 @@
 
 <div id="datalists"></div>
 
+<dialog id="dlgNewYear">
+  <h3 id="nyTitle">Are You Sure to Start New Sheet 2027?</h3>
+  <p id="nyText" class="hint" style="font-size:14px"></p>
+  <div class="row">
+    <button class="btn decline" data-v="no">Decline</button>
+    <button class="btn" data-v="yes">Accept</button>
+  </div>
+</dialog>
 <dialog id="dlgDup">
   <h3>Tracking ID Already In The Sheet</h3>
   <div id="dupText"></div>
@@ -1514,6 +1535,8 @@ function renderMoney() {
 /* ======================= card milestones ======================= */
 const HOLDERS = [   // card name prefix in the order sheets -> holder shown in the app
   { prefix: "own", name: "Aritra Paul" }, { prefix: "maa", name: "Dola Maiti Paul", rel: "Maa" }, { prefix: "baba", name: "Kangkan Paul", rel: "Baba" }];
+const cardShort = name => String(name).replace(/^\s*(own|maa|baba)\s+/i, "");   // the group already says whose card it is
+const cardWhose = name => { const w = String(name).trim().split(/\s+/)[0].toLowerCase(); return w === "maa" ? "Maa's " : w === "baba" ? "Baba's " : w === "own" ? "Your " : ""; };
 const cardKey = s => String(s || "").toLowerCase().replace(/\s+/g, " ").replace(/\s*card\s*$/, "").trim();   // "Own Axis My Zone  Credit" = "Own Axis My Zone Credit"
 function parseCards(sh) {
   const out = []; if (!sh) return out;
@@ -1577,7 +1600,7 @@ function renderCards() {
       : x.cls === "done" ? `🎉 Milestone reached${x.spent > c.mile ? `, ${inr(x.spent - c.mile)} over` : ""}. Annual fee should be waived.`
       : `<b>${inr(x.need)}</b> to go · about <b>${inr(x.need / months)}</b>/month for ${months} month${months === 1 ? "" : "s"}`;
     return `<div class="ccard ${x.cls}">
-      <div class="ctop"><div><div class="cname">${esc(c.name)}</div>${c.note ? `<div class="cnote">${esc(c.note)}</div>` : ""}</div><span class="pill">${x.pill}</span></div>
+      <div class="ctop"><div><div class="cname">${esc(cardShort(c.name))}</div>${c.note ? `<div class="cnote">${esc(c.note)}</div>` : ""}</div><span class="pill">${x.pill}</span></div>
       <div class="cnums"><div><span class="cspent">${inr(x.spent)}</span> <span class="cof">${c.mile ? "of " + inr(c.mile) : ""}</span></div>${c.mile ? `<span class="cpct">${Math.floor(Math.min(x.pct, 9.99) * 100)}%</span>` : ""}</div>
       ${c.mile ? `<div class="cbar"><div class="fill" style="width:${Math.min(100, x.pct * 100)}%"></div><div class="tick" style="left:calc(${Math.min(100, x.tpct * 100)}% - 1px)" title="Where you'd be with even spending"></div></div>` : ""}
       <div class="cgo">${go}</div>
@@ -1593,17 +1616,35 @@ function renderCards() {
   let html = `<div class="kpis">
       <div class="kpi net"><div class="lbl">Milestones reached</div><div class="val">${done} / ${withMile}</div><div class="sub">cards this card year</div></div>
       <div class="kpi"><div class="lbl">Still to spend</div><div class="val">${inr(stillAll)}</div><div class="sub">across all cards</div></div>
-      <div class="kpi"><div class="lbl">Renewing in 30 days, not reached</div><div class="val">${soon.length}</div><div class="sub">${soon.length ? esc(soon.map(x => x.c.name.replace(/^(own|maa|baba)\s+/i, "")).join(", ")) : "none"}</div></div>
-    </div>
+      <div class="kpi"><div class="lbl">Renewing in 30 days, not reached</div><div class="val">${soon.length}</div><div class="sub">${soon.length ? esc(soon.map(x => cardWhose(x.c.name) + cardShort(x.c.name)).join(", ")) : "none"}</div></div>
+    </div>${cardSuggest(items)}
     <div class="dsmall" style="margin:-4px 0 4px">The thin mark on each bar is where you'd be today if you spent evenly through the card year.</div>`;
+  const openH = (() => { try { return JSON.parse(lsGet("cardsOpen") || "[]"); } catch (e) { return []; } })();
   for (const h of order) {
     const list = items.filter(x => x.c.holder === h); if (!list.length) continue;
-    const H = HOLDERS.find(x => x.name === h), reached = list.filter(x => x.cls === "done").length;
+    const reached = list.filter(x => x.cls === "done").length, togo = list.reduce((t, x) => t + x.need, 0);
     list.sort((a, b) => (a.cls === "done") - (b.cls === "done") || a.left - b.left);   // unreached first, nearest renewal first
-    html += `<div class="chold"><h3>${esc(h)}${H && H.rel ? ` <span style="font-weight:600;color:#5b6866">(${H.rel})</span>` : ""}</h3><span class="csum">${list.length} card${list.length === 1 ? "" : "s"} · ${reached} reached</span></div><div class="cgrid">${list.map(card).join("")}</div>`;
+    html += `<details class="chold" data-holder="${esc(h)}" ${openH.includes(h) ? "open" : ""}><summary><h3>${esc(h)}</h3><span class="csum">${list.length} card${list.length === 1 ? "" : "s"} · ${reached} reached${togo ? ` · ${inr(togo)} to go` : ""}</span></summary><div class="cgrid">${list.map(card).join("")}</div></details>`;
   }
   box.innerHTML = html + `<p class="hint" style="margin-top:12px">Updated ${DASH.loadedAt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.</p>`;
 }
+// Which card to use first: cards behind their even-spending pace come first, then the rest;
+// within each, the one that needs the most per day until its renewal goes first.
+function cardSuggest(items) {
+  const open = items.filter(x => x.c.mile > 0 && x.cls !== "done" && x.cy);
+  if (!open.length) return `<div class="csugg"><h4>💡 Suggestion</h4><div style="font-size:13.5px">Every card with a milestone has reached it this card year. Use whichever card gives the best offer.</div></div>`;
+  for (const x of open) { x.perDay = x.need / Math.max(1, x.left + 1); x.behindBy = Math.max(0, x.c.mile * x.tpct - x.spent); }
+  open.sort((a, b) => (b.behindBy > 0) - (a.behindBy > 0) || b.perDay - a.perDay);
+  const top = open.slice(0, 3), done = items.filter(x => x.cls === "done");
+  const li = x => `<li><b>${esc(cardWhose(x.c.name) + cardShort(x.c.name))}</b>: ${inr(x.need)} to go in ${x.left} day${x.left === 1 ? "" : "s"} (about ${inr(x.need / Math.max(1, Math.ceil(x.left / 30.4)))}/month)<span class="why"> · ${x.behindBy > 0 ? `${inr(x.behindBy)} behind pace` : "on pace"}${x.left <= 30 ? " · renews soon" : ""}</span></li>`;
+  return `<div class="csugg"><h4>💡 Use these cards first</h4><ol>${top.map(li).join("")}</ol>` +
+    (done.length ? `<div style="font-size:12.5px;color:#8a6d3b;margin-top:6px">Already reached, no need to push: ${esc(done.map(x => cardWhose(x.c.name) + cardShort(x.c.name)).join(", "))}.</div>` : "") + `</div>`;
+}
+$("cardsBox").addEventListener("toggle", e => {
+  const d = e.target; if (!d.matches || !d.matches("details.chold")) return;
+  const open = [...$("cardsBox").querySelectorAll("details.chold[open]")].map(x => x.dataset.holder);
+  lsSet("cardsOpen", JSON.stringify(open));
+}, true);
 // ---------- add / edit / remove a card ----------
 let cardEdit = null;
 function fillCardForm(c) {
@@ -2086,7 +2127,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v08.12-1";
+const APP_VERSION = "v08.12-2";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
@@ -2274,8 +2315,21 @@ document.addEventListener("click", e => {
   const ny = e.target.dataset && e.target.dataset.newyear; if (ny) startYear(ny);
 });
 $("btnNewYear").addEventListener("click", () => startYear(String(+latestYear() + 1)));
+// Accept / Decline pop-up, so a stray tap on "Start 2027" does nothing.
+function askNewYear(to) {
+  const d = $("dlgNewYear");
+  $("nyTitle").textContent = `Are You Sure to Start New Sheet ${to}?`;
+  $("nyText").textContent = `This creates the ${to} folder with new Rahul and Sourav sheets. ${latestYear()}'s LEFT is carried over as "Previous Year Due", and ${latestYear()}'s sheets are not changed.`;
+  return new Promise(res => {
+    const done = v => { d.removeEventListener("close", onClose); d.querySelectorAll("button").forEach(b => b.onclick = null); if (d.open) d.close(); res(v); };
+    const onClose = () => done(false);   // Esc or a tap outside counts as Decline
+    d.querySelectorAll("button").forEach(b => b.onclick = () => done(b.dataset.v === "yes"));
+    d.addEventListener("close", onClose);
+    d.showModal();
+  });
+}
 async function startYear(to) {
-  if (!confirm(`Create the ${to} folder with new Rahul and Sourav sheets?\n\n${latestYear()}'s LEFT will be carried over as "Previous Year Due". ${latestYear()}'s sheets are not changed.`)) return;
+  if (!(await askNewYear(to))) return;
   const btn = $("btnNewYear"), was = btn.textContent;
   btn.disabled = true; btn.textContent = `Creating ${to}…`;
   try {
