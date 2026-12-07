@@ -20,7 +20,9 @@ const DEALER_KEYWORDS = { rahul: ['rahul'], sourav: ['sourav', 'sourab'] };
 const CLIENTS_KEYWORD = 'payment';
 const HISTORY_TAB = 'Settled history';
 const HISTORY_HEADER = ['Settled on', 'Client', 'Order Date', 'Transaction Amount', 'Given', 'Given Date / Method'];
-const MIN_COLS = { rahul: 30, sourav: 30, clients: 8, history: 6 };
+const CARDS_TAB = 'Cards';   // card list for the Card Milestone tab, inside Payment Details
+const CARDS_HEADER = ['Card Name', 'Holder', 'Total Limit', 'Renewal Date', 'Yearly Spend Milestone', 'Note'];
+const MIN_COLS = { rahul: 30, sourav: 30, clients: 8, history: 6, cards: 6 };
 const CACHE_KEY = 'dd_files_v1';
 const CACHE_SECONDS = 21600;   // 6 hours, the longest the script cache keeps anything
 
@@ -128,7 +130,7 @@ function context_(year, fresh) {
   if (!m.dealers[y]) m.dealers[y] = dealerIds_(sheetsIn_(DriveApp.getFolderById(m.folders[y])));
   remember_(m);
   const sheets = {}, missing = [];
-  if (m.clientsId) { sheets.clients = { id: m.clientsId, tab: '' }; sheets.history = { id: m.clientsId, tab: HISTORY_TAB, create: true, header: HISTORY_HEADER }; }
+  if (m.clientsId) { sheets.clients = { id: m.clientsId, tab: '' }; sheets.history = { id: m.clientsId, tab: HISTORY_TAB, create: true, header: HISTORY_HEADER }; sheets.cards = { id: m.clientsId, tab: CARDS_TAB, create: true, header: CARDS_HEADER }; }
   else missing.push('Payment Details');
   Object.keys(DEALER_KEYWORDS).forEach(function (k) {
     if (m.dealers[y][k]) sheets[k] = { id: m.dealers[y][k], tab: '' }; else missing.push(k + ' ' + y);
@@ -143,7 +145,7 @@ function scanContext_(year) {
   const y = year && folders[year] ? String(year) : years[years.length - 1];
   const sheets = {}, missing = [];
   const clients = sheetsIn_(root).filter(function (f) { return f.getName().toLowerCase().indexOf(CLIENTS_KEYWORD) >= 0; })[0];
-  if (clients) { sheets.clients = { id: clients.getId(), tab: '' }; sheets.history = { id: clients.getId(), tab: HISTORY_TAB, create: true, header: HISTORY_HEADER }; }
+  if (clients) { sheets.clients = { id: clients.getId(), tab: '' }; sheets.history = { id: clients.getId(), tab: HISTORY_TAB, create: true, header: HISTORY_HEADER }; sheets.cards = { id: clients.getId(), tab: CARDS_TAB, create: true, header: CARDS_HEADER }; }
   else missing.push('Payment Details');
   const ids = dealerIds_(sheetsIn_(folders[y]));
   Object.keys(DEALER_KEYWORDS).forEach(function (k) { if (ids[k]) sheets[k] = { id: ids[k], tab: '' }; else missing.push(k + ' ' + y); });

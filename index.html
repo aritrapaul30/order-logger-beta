@@ -151,6 +151,43 @@
   .dfilters { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
   .dchip { border:1px solid var(--line); background:#fff; color:#15201e; border-radius:16px; padding:5px 12px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
   .dchip.on { background:var(--dark); border-color:var(--dark); color:#fff; }
+  .ihead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .ihead h2 { margin:0; }
+  /* card milestones */
+  .chold { margin:18px 0 8px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .chold h3 { margin:0; font-size:16.5px; color:var(--dark); }
+  .chold .csum { font-size:13px; color:#5b6866; }
+  .cgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:12px; }
+  .ccard { position:relative; border-radius:14px; padding:14px 14px 12px; background:linear-gradient(135deg,#fbfefd 0%,#eef7f4 100%); border:1px solid #d5ebe4; box-shadow:0 1px 2px rgba(0,0,0,.04); overflow:hidden; }
+  .ccard::before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--cc,#128c7e); }
+  .ccard.done { --cc:#2e7d32; background:linear-gradient(135deg,#f6fff6 0%,#e7f6e8 100%); border-color:#cbe8cd; }
+  .ccard.ontrack { --cc:#128c7e; } .ccard.behind { --cc:#ef8f00; } .ccard.far { --cc:#d84315; } .ccard.nomile { --cc:#90a4ae; }
+  .ccard .ctop { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  .ccard .cname { font-weight:800; font-size:15px; color:#15201e; line-height:1.25; }
+  .ccard .cnote { font-size:12px; color:#5b6866; margin-top:2px; }
+  .ccard .pill { flex:none; font-size:11.5px; font-weight:800; padding:3px 9px; border-radius:20px; color:#fff; background:var(--cc,#128c7e); white-space:nowrap; }
+  .ccard .cnums { display:flex; justify-content:space-between; align-items:baseline; margin:12px 0 6px; gap:8px; }
+  .ccard .cspent { font-size:22px; font-weight:800; color:#15201e; font-variant-numeric:tabular-nums; }
+  .ccard .cof { font-size:13px; color:#5b6866; font-weight:600; }
+  .ccard .cpct { font-size:15px; font-weight:800; color:var(--cc,#128c7e); }
+  .cbar { position:relative; height:12px; border-radius:8px; background:#dde8e5; overflow:visible; }
+  .cbar .fill { height:100%; border-radius:8px; background:linear-gradient(90deg, color-mix(in srgb, var(--cc,#128c7e) 70%, #fff), var(--cc,#128c7e)); transition:width .5s; }
+  .cbar .tick { position:absolute; top:-4px; bottom:-4px; width:2px; background:#15201e; opacity:.55; border-radius:1px; }
+  .cbar .tick::after { content:"today"; position:absolute; top:-15px; left:50%; transform:translateX(-50%); font-size:9.5px; color:#5b6866; font-weight:700; }
+  .ccard .cgo { margin-top:9px; font-size:13.5px; color:#15201e; }
+  .ccard .cgo b { color:var(--cc,#128c7e); }
+  .ccard .cmeta { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; }
+  .ccard .chip { font-size:11.5px; background:#fff; border:1px solid #d5ebe4; border-radius:12px; padding:2px 8px; color:#3b4a47; }
+  .ccard .cedit { position:absolute; right:10px; bottom:8px; font-size:12px; color:#5b6866; background:none; border:0; cursor:pointer; text-decoration:underline; }
+  details.addcard > summary { cursor:pointer; font-weight:800; color:var(--dark); font-size:16px; list-style:none; display:flex; align-items:center; gap:8px; }
+  details.addcard > summary::-webkit-details-marker { display:none; }
+  details.addcard > summary::before { content:"＋"; display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--light); color:#fff; font-size:15px; }
+  details.addcard[open] > summary::before { content:"−"; }
+  .cfgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px 14px; margin:14px 0 6px; }
+  .cfgrid label { display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:700; color:#3b4a47; }
+  .cfgrid label.wide { grid-column:1 / -1; }
+  .cfgrid input, .cfgrid select { font:inherit; font-size:15px; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .btn.danger { color:#c62828; border-color:#f1c4c0; }
   .dh { font-size:14px; margin:18px 0 8px; color:var(--dark); }
   .dhead { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; flex-wrap:wrap; }
   .dhead .dfilters { margin:0 0 8px; }
@@ -215,6 +252,7 @@
   <button data-tab="dash">Dashboard</button>
   <button data-tab="track">Tracking Search</button>
   <button data-tab="last">Last 5 Orders</button>
+  <button data-tab="cards">Card Milestone</button>
 </nav>
 
 <!-- ============ ORDERS ============ -->
@@ -321,6 +359,32 @@
     <h2 id="lastOrdersTitle">Last 5 Orders</h2>
     <p class="hint">The 5 orders with the latest delivery dates for the dealer selected at the top, newest first, so you can see where your last entry was.</p>
     <div id="lastOrders"><div class="empty">Press Connect to see your orders.</div></div>
+  </div>
+</section>
+
+<!-- ============ CARD MILESTONE ============ -->
+<section class="tab" id="tab-cards">
+  <div class="panel">
+    <div class="ihead"><h2>Card Milestones</h2><button class="btn small ghost" id="btnCards">Refresh</button></div>
+    <p class="hint">Yearly spend needed to get each card's annual fee waived, counted from Digital Den orders paid with that card (both dealers, by order date; cancelled and returned orders don't count). A card year runs from the day after its renewal date to the renewal date a year later.</p>
+    <div id="cardsBox"><div class="empty">Press Connect to see your cards.</div></div>
+  </div>
+  <div class="panel">
+    <details class="addcard" id="cardForm">
+      <summary id="cfTitle">Add New Card</summary>
+      <div class="cfgrid">
+        <label>Card holder<select id="cfHolder"></select></label>
+        <label id="cfHolderOther" hidden>New holder's name<input id="cfHolderName" placeholder="e.g. Rina Paul"></label>
+        <label class="wide">Card name (as written in the order sheets)<input id="cfName" list="cfNames" placeholder="e.g. Own SBI Cashback Credit"><datalist id="cfNames"></datalist></label>
+        <label>Total limit (₹)<input id="cfLimit" inputmode="numeric" placeholder="e.g. 185000"></label>
+        <label>Yearly renewal date<input id="cfRenew" type="date"></label>
+        <label>Yearly spend milestone (₹)<input id="cfMile" inputmode="numeric" placeholder="e.g. 200000"></label>
+        <label>Note (optional)<input id="cfNote" placeholder="e.g. HPCL Super Saver"></label>
+      </div>
+      <p class="hint">Renewal date: the date you noted for the yearly fee. Counting starts the next day and ends on this date a year later.</p>
+      <div class="actions"><button class="btn" id="cfSave">Save card</button><button class="btn ghost" id="cfCancel" hidden>Cancel edit</button><button class="btn ghost danger" id="cfDelete" hidden>Remove card</button></div>
+      <div id="cfNote2"></div>
+    </details>
   </div>
 </section>
 
@@ -547,7 +611,7 @@ async function api(req, cfg = remote) {
   let j;
   if (req.action === "read" && !req.parts) {
     // Each dealer and Payment Details is its own file: asking for them side by side is about twice as fast.
-    const groups = [...Object.keys(DEALERS).map(k => [k]), ["clients", "history"]];
+    const groups = [...Object.keys(DEALERS).map(k => [k]), ["clients", "history", "cards"]];
     const all = await Promise.all(groups.map(p => apiOnce({ ...req, parts: p }, cfg)));
     j = { ...all[0], data: Object.assign({}, ...all.map(x => x.data || {})) };
     if (all.some(x => x.year !== j.year)) j = await apiOnce(req, cfg);   // a new year was started in between: read again in one go
@@ -793,6 +857,7 @@ function learn() {
     }
     for (const n of S[k].rows.keys()) if (n >= FIRST_DATA_ROW) { add("p.sender", S[k].value(n, PAYMENT_COLS.sender)); add("p.bank", S[k].value(n, PAYMENT_COLS.bank)); }
   }
+  N.cards = parseCards(S.cards);
   N.clients = parseClients(S.clients);
   N.clientsLegacy = N.clients.some(b => b.legacy);
   for (const b of N.clients) add("o.paid_by", b.name);
@@ -1446,6 +1511,163 @@ function renderMoney() {
   renderCarry(D);
   renderProfit();
 }
+/* ======================= card milestones ======================= */
+const HOLDERS = [   // card name prefix in the order sheets -> holder shown in the app
+  { prefix: "own", name: "Aritra Paul" }, { prefix: "maa", name: "Dola Maiti Paul", rel: "Maa" }, { prefix: "baba", name: "Kangkan Paul", rel: "Baba" }];
+const cardKey = s => String(s || "").toLowerCase().replace(/\s+/g, " ").replace(/\s*card\s*$/, "").trim();   // "Own Axis My Zone  Credit" = "Own Axis My Zone Credit"
+function parseCards(sh) {
+  const out = []; if (!sh) return out;
+  for (const n of [...sh.rows.keys()].sort((a, b) => a - b)) {
+    if (n < 2) continue;
+    const name = String(sh.value(n, 1) || "").trim(); if (!name) continue;
+    out.push({ row: n, name, holder: String(sh.value(n, 2) || "").trim() || holderOf(name), limit: num(sh.value(n, 3)) || 0,
+      renew: sh.date(n, 4), mile: num(sh.value(n, 5)) || 0, note: String(sh.value(n, 6) || "").trim() });
+  }
+  return out;
+}
+function holderOf(name) { const w = String(name).trim().split(/\s+/)[0].toLowerCase(); const h = HOLDERS.find(x => x.prefix === w); return h ? h.name : "Other"; }
+// Card year: from the day after the renewal date to the same date next year (the renewal date was noted one day early).
+function cardYear(renew, today) {
+  if (!renew) return null;
+  const m = renew.getMonth(), d = renew.getDate();
+  const ann = y => new Date(y, m, d);   // 29 Feb rolls to 1 Mar in other years
+  let end = ann(today.getFullYear());
+  if (today > end) end = ann(today.getFullYear() + 1);
+  const prevEnd = ann(end.getFullYear() - 1), start = new Date(prevEnd.getFullYear(), prevEnd.getMonth(), prevEnd.getDate() + 1);
+  return { start, end };
+}
+let cardsAsked = 0;
+function openCards() {
+  if (!remote) return;
+  if (!DASH.loadedAt || Date.now() - DASH.loadedAt > 5 * 60000) { if (!DASH.loading) { $("cardsBox").innerHTML = `<div class="empty">Reading your orders…</div>`; loadDash(); } }
+  else renderCards();
+}
+function renderCards() {
+  const box = $("cardsBox"); if (!box) return;
+  const cards = (L.cards || []);
+  if (!cards.length) { box.innerHTML = `<div class="empty">No cards yet. Add one with "Add New Card" below.</div>`; return; }
+  if (!DASH.loadedAt) { box.innerHTML = `<div class="empty">Reading your orders…</div>`; return; }
+  const today = midnight(new Date()), dt = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const iso = d => isoDate(d);
+  // spend per card name, only orders that weren't cancelled or returned
+  const rows = DASH.rows.filter(r => r.card && r.amount > 0 && r.date && !/cancel|return/.test(r.status));
+  const items = cards.map(c => {
+    const cy = cardYear(c.renew, today), key = cardKey(c.name);
+    let spent = 0, n = 0;
+    if (cy) { const a = iso(cy.start), b = iso(cy.end); for (const r of rows) if (r.date >= a && r.date <= b && cardKey(r.card) === key) { spent += r.amount; n++; } }
+    const everUsed = rows.some(r => cardKey(r.card) === key);
+    const total = cy ? daysBetween(cy.start, cy.end) + 1 : 365, gone = cy ? Math.min(total, Math.max(0, daysBetween(cy.start, today) + 1)) : 0;
+    const left = cy ? Math.max(0, daysBetween(today, cy.end)) : 0;
+    const pct = c.mile > 0 ? spent / c.mile : 0, tpct = gone / total, need = Math.max(0, c.mile - spent);
+    let cls = "nomile", pill = "No milestone";
+    if (c.mile > 0) {
+      if (spent >= c.mile) { cls = "done"; pill = "Reached ✓"; }
+      else if (pct >= tpct - 0.05) { cls = "ontrack"; pill = "On track"; }
+      else if (pct >= tpct - 0.25) { cls = "behind"; pill = "Behind"; }
+      else { cls = "far"; pill = "Far behind"; }
+    }
+    return { c, cy, spent, n, everUsed, total, gone, left, pct, tpct, need, cls, pill };
+  });
+  const order = [...HOLDERS.map(h => h.name), ...new Set(items.map(x => x.c.holder).filter(h => !HOLDERS.some(H => H.name === h)))];
+  const done = items.filter(x => x.cls === "done").length, withMile = items.filter(x => x.c.mile > 0).length;
+  const stillAll = items.reduce((t, x) => t + x.need, 0), soon = items.filter(x => x.c.mile > 0 && x.cls !== "done" && x.left <= 30);
+  const card = x => {
+    const c = x.c, months = Math.max(1, Math.ceil(x.left / 30.4));
+    const go = !c.mile ? `Spent ${inr(x.spent)} this card year.`
+      : x.cls === "done" ? `🎉 Milestone reached${x.spent > c.mile ? `, ${inr(x.spent - c.mile)} over` : ""}. Annual fee should be waived.`
+      : `<b>${inr(x.need)}</b> to go · about <b>${inr(x.need / months)}</b>/month for ${months} month${months === 1 ? "" : "s"}`;
+    return `<div class="ccard ${x.cls}">
+      <div class="ctop"><div><div class="cname">${esc(c.name)}</div>${c.note ? `<div class="cnote">${esc(c.note)}</div>` : ""}</div><span class="pill">${x.pill}</span></div>
+      <div class="cnums"><div><span class="cspent">${inr(x.spent)}</span> <span class="cof">${c.mile ? "of " + inr(c.mile) : ""}</span></div>${c.mile ? `<span class="cpct">${Math.floor(Math.min(x.pct, 9.99) * 100)}%</span>` : ""}</div>
+      ${c.mile ? `<div class="cbar"><div class="fill" style="width:${Math.min(100, x.pct * 100)}%"></div><div class="tick" style="left:calc(${Math.min(100, x.tpct * 100)}% - 1px)" title="Where you'd be with even spending"></div></div>` : ""}
+      <div class="cgo">${go}</div>
+      <div class="cmeta">
+        ${x.cy ? `<span class="chip">📅 ${dt(x.cy.start)} → ${dt(x.cy.end)}</span><span class="chip">⏳ ${x.left} day${x.left === 1 ? "" : "s"} left</span>` : `<span class="chip">Add a renewal date</span>`}
+        ${c.limit ? `<span class="chip">Limit ${inr(c.limit)}</span>` : ""}
+        <span class="chip">${x.n} order${x.n === 1 ? "" : "s"}</span>
+        ${!x.everUsed ? `<span class="chip" style="color:#c62828">No orders found with this name</span>` : ""}
+      </div>
+      <button class="cedit" data-cedit="${c.row}">Edit</button>
+    </div>`;
+  };
+  let html = `<div class="kpis">
+      <div class="kpi net"><div class="lbl">Milestones reached</div><div class="val">${done} / ${withMile}</div><div class="sub">cards this card year</div></div>
+      <div class="kpi"><div class="lbl">Still to spend</div><div class="val">${inr(stillAll)}</div><div class="sub">across all cards</div></div>
+      <div class="kpi"><div class="lbl">Renewing in 30 days, not reached</div><div class="val">${soon.length}</div><div class="sub">${soon.length ? esc(soon.map(x => x.c.name.replace(/^(own|maa|baba)\s+/i, "")).join(", ")) : "none"}</div></div>
+    </div>
+    <div class="dsmall" style="margin:-4px 0 4px">The thin mark on each bar is where you'd be today if you spent evenly through the card year.</div>`;
+  for (const h of order) {
+    const list = items.filter(x => x.c.holder === h); if (!list.length) continue;
+    const H = HOLDERS.find(x => x.name === h), reached = list.filter(x => x.cls === "done").length;
+    list.sort((a, b) => (a.cls === "done") - (b.cls === "done") || a.left - b.left);   // unreached first, nearest renewal first
+    html += `<div class="chold"><h3>${esc(h)}${H && H.rel ? ` <span style="font-weight:600;color:#5b6866">(${H.rel})</span>` : ""}</h3><span class="csum">${list.length} card${list.length === 1 ? "" : "s"} · ${reached} reached</span></div><div class="cgrid">${list.map(card).join("")}</div>`;
+  }
+  box.innerHTML = html + `<p class="hint" style="margin-top:12px">Updated ${DASH.loadedAt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.</p>`;
+}
+// ---------- add / edit / remove a card ----------
+let cardEdit = null;
+function fillCardForm(c) {
+  cardEdit = c ? c.row : null;
+  const holders = [...new Set([...HOLDERS.map(h => h.name), ...(L.cards || []).map(x => x.holder)])];
+  $("cfHolder").innerHTML = holders.map(h => `<option ${c && c.holder === h ? "selected" : ""}>${esc(h)}</option>`).join("") + `<option value="__new">Someone else…</option>`;
+  $("cfHolderOther").hidden = true; $("cfHolderName").value = "";
+  $("cfName").value = c ? c.name : ""; $("cfLimit").value = c && c.limit ? c.limit : ""; $("cfRenew").value = c && c.renew ? isoDate(c.renew) : "";
+  $("cfMile").value = c && c.mile ? c.mile : ""; $("cfNote").value = c ? c.note : "";
+  $("cfTitle").textContent = c ? `Edit Card · ${c.name}` : "Add New Card";
+  $("cfSave").textContent = c ? "Save changes" : "Save card"; $("cfCancel").hidden = !c; $("cfDelete").hidden = !c;
+  $("cfNote2").innerHTML = ""; cardNames();
+}
+function cardNames() {   // suggest card names already used in the order sheets, for the chosen holder
+  const h = $("cfHolder").value, H = HOLDERS.find(x => x.name === h), seen = new Map();
+  for (const r of (DASH.rows || [])) if (r.card) { const k = cardKey(r.card); if (!seen.has(k)) seen.set(k, r.card); }
+  for (const d of Object.values(L.dealers || {})) for (const r of Object.values(d.rows || {})) if (r.card) { const k = cardKey(r.card); if (!seen.has(k)) seen.set(k, String(r.card).trim()); }
+  const names = [...seen.values()].filter(n => !H || n.toLowerCase().startsWith(H.prefix + " ")).sort();
+  $("cfNames").innerHTML = names.map(n => `<option value="${esc(n)}">`).join("");
+}
+$("cfHolder").addEventListener("change", () => { $("cfHolderOther").hidden = $("cfHolder").value !== "__new"; cardNames(); });
+$("cfCancel").addEventListener("click", () => { fillCardForm(null); $("cardForm").open = false; });
+$("cardsBox").addEventListener("click", e => {
+  const b = e.target.closest("[data-cedit]"); if (!b) return;
+  const c = (L.cards || []).find(x => x.row === +b.dataset.cedit); if (!c) return;
+  fillCardForm(c); $("cardForm").open = true; $("cardForm").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$("cardForm").addEventListener("toggle", () => { if ($("cardForm").open && cardEdit === null) fillCardForm(null); });
+$("btnCards").addEventListener("click", () => { if (!remote) return; $("cardsBox").innerHTML = `<div class="empty">Reading your orders…</div>`; loadDash(); });
+document.querySelector('nav [data-tab="cards"]').addEventListener("click", openCards);
+async function saveCard(del) {
+  const holder = $("cfHolder").value === "__new" ? $("cfHolderName").value.trim() : $("cfHolder").value;
+  const name = $("cfName").value.trim().replace(/\s+/g, " ");
+  let limit, mile;
+  try { limit = $("cfLimit").value.trim() ? parseNumber($("cfLimit").value) : null; mile = $("cfMile").value.trim() ? parseNumber($("cfMile").value) : null; }
+  catch (e) { note("cfNote2", "err", "Limit and milestone must be numbers."); return; }
+  const renew = $("cfRenew").value ? fromIso($("cfRenew").value) : null;
+  if (!del) {
+    if (!holder) { note("cfNote2", "err", "Pick or type the card holder."); return; }
+    if (!name) { note("cfNote2", "err", "Enter the card name."); return; }
+    if (!renew) { note("cfNote2", "err", "Pick the yearly renewal date."); return; }
+    if (!mile) { note("cfNote2", "err", "Enter the yearly spend milestone."); return; }
+    const dup = (L.cards || []).find(c => cardKey(c.name) === cardKey(name) && c.row !== cardEdit);
+    if (dup) { note("cfNote2", "err", `${esc(dup.name)} is already in the list. Tap Edit on it instead.`); return; }
+  } else if (!confirm(`Remove ${name} from the card list? (Its orders stay in the dealer sheets.)`)) return;
+  $("cfSave").disabled = true;
+  try {
+    await withData(S => {
+      const sh = S.cards || (S.cards = new RemoteSheet("cards", []));
+      const row = cardEdit || (sh.lastRow([1], 2) + 1);
+      if (del) { for (let c = 1; c <= 6; c++) sh.set(row, c, null); return {}; }
+      sh.set(row, 1, name); sh.set(row, 2, holder); sh.set(row, 3, limit === null ? null : limit);
+      sh.set(row, 4, renew); sh.set(row, 5, mile); sh.set(row, 6, $("cfNote").value.trim() || null);
+      return {};
+    });
+    note("cfNote2", "ok", `✔ ${del ? "Removed" : cardEdit ? "Updated" : "Added"} ${esc(name)}.`);
+    const msg = $("cfNote2").innerHTML; fillCardForm(null); $("cfNote2").innerHTML = msg;
+    renderCards();
+  } catch (e) { note("cfNote2", "err", esc(e.message)); }
+  finally { $("cfSave").disabled = false; }
+}
+$("cfSave").addEventListener("click", () => saveCard(false));
+$("cfDelete").addEventListener("click", () => saveCard(true));
+
 function renderOldest(D) {
   const box = $("dueOldest"), o = D.oldest, today = midnight(new Date());
   const dt = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -1864,7 +2086,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v04.12-3";
+const APP_VERSION = "v08.12-1";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
@@ -2153,7 +2375,7 @@ function dashTake(j) {
         const date = dDate(r[0]);
         const row = { dealer: dk, year: j.year, seq: DASH.rows.length, date, est: !date, del: dDate(r[10]),
           platform: dText(r[2]).replace(/\d/g, "").trim(), model, mkey: model ? dKey(model) : "",
-          units: dNum(r[6]) > 0 ? dNum(r[6]) : (model ? 1 : 0), status: dText(r[9]).toLowerCase(),
+          units: dNum(r[6]) > 0 ? dNum(r[6]) : (model ? 1 : 0), status: dText(r[9]).toLowerCase(), card: dText(r[11]),
           amount: money[0], com: money[1], cb: money[2], bx: money[3], cut: money[4] };
         if (date) { lastDate = date; undated.splice(0).forEach(u => u.date = date); } else if (lastDate) row.date = lastDate; else undated.push(row);
         DASH.rows.push(row);
@@ -2206,7 +2428,7 @@ function dashLedger() {
 }
 // Past years are kept on this device (only the columns the dashboard uses, no names or addresses),
 // so opening the tab reads just the current year. Refresh reads every year again.
-const DASH_KEEP = new Set([0, 2, 5, 6, 9, 10, 13, 14, 15, 16, 18, 21, 22, 23, 24, 26]);
+const DASH_KEEP = new Set([0, 2, 5, 6, 9, 10, 11, 13, 14, 15, 16, 18, 21, 22, 23, 24, 26]);
 function dashSlim(j) {
   const data = {};
   for (const dk of Object.keys(DEALERS)) {
@@ -2215,8 +2437,9 @@ function dashSlim(j) {
   }
   return { year: j.year, data };
 }
-const dashKept = y => { try { return JSON.parse(localStorage.getItem(LS + "dash_" + y) || "null"); } catch (e) { return null; } };
-const dashKeep = j => { try { localStorage.setItem(LS + "dash_" + j.year, JSON.stringify(j)); } catch (e) {} };
+// "dash2_": copies now include the card column (the Card Milestone tab needs it); older "dash_" copies are replaced once.
+const dashKept = y => { try { return JSON.parse(localStorage.getItem(LS + "dash2_" + y) || "null"); } catch (e) { return null; } };
+const dashKeep = j => { try { localStorage.removeItem(LS + "dash_" + j.year); localStorage.setItem(LS + "dash2_" + j.year, JSON.stringify(j)); } catch (e) {} };
 async function loadDash(force) {
   if (!remote) { $("dashBox").innerHTML = `<div class="empty">Press Connect first.</div>`; return; }
   if (DASH.loading) return; DASH.loading = true;
@@ -2240,7 +2463,7 @@ async function loadDash(force) {
     DASH.rows = []; DASH.pays = []; DASH.left = {};
     all.forEach(dashTake);
     DASH.years = years; DASH.loadedAt = new Date();
-    dashNames(); dashLedger(); renderDash();
+    dashNames(); dashLedger(); renderDash(); renderCards();
     if (DASH.after) { const f = DASH.after; DASH.after = null; f(); }
   } catch (e) { $("dashBox").innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
   finally { DASH.loading = false; }
