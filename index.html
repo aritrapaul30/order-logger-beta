@@ -994,7 +994,16 @@ function sgHighlight(d) {
 document.addEventListener("focusin", e => { if (e.target.dataset && e.target.dataset.list) sgUpdate(e.target); });
 document.addEventListener("input", e => { if (e.target.dataset && e.target.dataset.list && e.isTrusted) sgUpdate(e.target); });
 document.addEventListener("click", e => { if (e.target.dataset && e.target.dataset.list && e.target === document.activeElement) sgUpdate(e.target); });
-document.addEventListener("focusout", e => { if (e.target.dataset && e.target.dataset.list) setTimeout(() => { if (document.activeElement !== e.target) sgHide(); }, 120); });
+// Hide a little later so a tap on a suggestion still lands, but only the list of the box being left:
+// if the next box has already opened its own list, leave that one alone (otherwise it took two taps to show).
+document.addEventListener("focusout", e => {
+  const inp = e.target; if (!inp.dataset || !inp.dataset.list) return;
+  setTimeout(() => {
+    if (document.activeElement === inp) return;
+    if (inp._ghost) inp._ghost.style.display = "none";
+    if (sg.inp === inp) sgHide();
+  }, 120);
+});
 document.addEventListener("keydown", e => {
   const inp = e.target; if (!inp.dataset || !inp.dataset.list || inp !== sg.inp) return;
   const open = sg.box && sg.box.style.display === "block";
@@ -2286,7 +2295,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v13.12-1";
+const APP_VERSION = "v13.12-2";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
