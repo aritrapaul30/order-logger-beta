@@ -2218,7 +2218,8 @@ async function addNotesColumn() {
         // the new, still empty column right after a client's Date (Total Given now sits one further right)
         if (normKey(cl.value(2, c) || "") !== "date" || normKey(cl.value(2, c - 1) || "") !== "given" || cl.value(2, c + 1) !== null || normKey(cl.value(2, c + 2) || "") !== "totalgiven") continue;
         cl.set(2, c + 1, "Notes");
-        cl.op({ op: "copyFormat", from: [1, c, Math.max(cl.maxRow(), 60), 1], to: [1, c + 1] });
+        // from row 2 down: row 1 holds the client's name merged across the block, and part of a merge can't be copied
+        cl.op({ op: "copyFormat", from: [2, c, Math.max(cl.maxRow(), 60) - 1, 1], to: [2, c + 1] });
         for (let n = FIRST_DATA_ROW; n <= cl.maxRow(); n++) {
           const v = cl.raw(n, c);
           if (v === "" || v === null || (typeof v === "object" && v.d) || typeof v === "number" || /^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(String(v).trim())) continue;
@@ -2228,7 +2229,12 @@ async function addNotesColumn() {
       return { moved };
     }, { reload: true });
     note("clientNote", "ok", `✔ Notes column added for every client.${res.moved ? ` ${res.moved} "Cut" notes moved from Date to Notes; add their dates from Details › Edit if you know them.` : ""}`);
-  } catch (e) { note("clientNote", "err", esc(e.message)); if ($("btnNotesCol")) $("btnNotesCol").disabled = false; }
+  } catch (e) {
+    // the box may have been redrawn after step 1, so show the error where the button is
+    const msg = `${esc(e.message)}<br>Press <b>Add Notes column</b> again to finish; nothing is added twice.`;
+    if ($("notesMigNote")) note("notesMigNote", "err", msg); else note("clientNote", "err", msg);
+    if ($("btnNotesCol")) $("btnNotesCol").disabled = false;
+  }
 }
 
 /* ======================= tracking search ======================= */
@@ -2266,7 +2272,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v12.12-1";
+const APP_VERSION = "v12.12-2";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
