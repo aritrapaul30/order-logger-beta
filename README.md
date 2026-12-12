@@ -1,11 +1,21 @@
-# Digital Den Order Logger (beta)
+# Digital Den Order Logger
 
-Test version of the order logger with two dealers and client payments. The main app stays at `order-logger` until this is approved.
+A phone-friendly web app for logging online orders, deliveries and payments into Google Sheets.
 
-- **Dealer picker:** Rahul Yadav / Sourav Mondal. Each dealer's sheet keeps its own formulas.
-- **Orders:** save an order when you place it (status Ordered). When the out-for-delivery message comes, tap the saved row and paste the message to complete it.
-- **Out for delivery:** one tap marks Delivered and adds Amount + Commission cut to the client whose card paid.
-- **Clients:** what you still owe each client, Pay (cash or "settled via dealer cut"), Share statement image, Mark settled (moves rows to a Settled history tab).
-- **Dealer payments** and **Profit** per dealer, with all-dealer totals.
+- **Dealer picker** and a **year picker**. Each dealer has one sheet per year.
+- **Orders:** save an order when you place it (status Ordered). When the out-for-delivery message comes, tap the saved row (tick several rows for a multi-phone package) and paste the message to complete it.
+- **Out For Delivery:** one tap marks a package Delivered and adds Amount + Commission cut to the client whose card paid.
+- **Dealer Payments:** what each dealer still owes (delivered orders only), payments received, and **Start next year**, which creates next year's sheets and carries LEFT over as "Previous Year Due".
+- **Clients Payments:** what you owe each client, Pay (cash, "settled via dealer cut", or "paid by another client" who is holding your money), a Notes column beside each payment date, Share statement, Mark settled.
+- **Profit** (delivered orders) and **Tracking Search** across all dealers.
 
-`apps-script/Code.gs` connects the page to the three Google Sheets. Its key and sheet IDs are filled in only inside your own Apps Script project, never in this repository.
+## Google Drive layout
+
+```
+Digital Den/
+  Payment Details
+  2026/  Rahul Yadav 2026, Sourav Mondal 2026
+  2027/  ...
+```
+
+`apps-script/Code.gs` is the Apps Script web app that reads and writes these sheets. Its access key is set only inside your own Apps Script project, never in this repository.

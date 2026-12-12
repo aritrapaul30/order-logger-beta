@@ -456,8 +456,11 @@
   <div class="radio">
     <label><input type="radio" name="pcMethod" value="paid" checked> Paid (cash / UPI / bank)</label>
     <label><input type="radio" name="pcMethod" value="cut"> Settled via dealer cut</label>
+    <label><input type="radio" name="pcMethod" value="transfer"> Paid by another client</label>
   </div>
   <div class="field" id="pcDealerBox" style="display:none"><label for="pcDealer">Deducted From Which Dealer's Payment</label><select id="pcDealer"></select></div>
+  <div class="field" id="pcFromBox" style="display:none"><label for="pcFrom">Which Client Paid (Holding Your Money)</label><select id="pcFrom"></select><div id="pcPreview" class="hint" style="margin-top:6px"></div></div>
+  <div class="field"><label for="pcNotes">Notes (optional)</label><input id="pcNotes" autocomplete="off" placeholder="e.g. GPay ref, part payment"></div>
   <div id="pcNote"></div>
   <div class="row"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="pcSave">Save</button></div>
 </dialog>
@@ -480,11 +483,13 @@
     <div class="field"><label class="req" for="egAmount">Amount Given</label><input id="egAmount" inputmode="decimal" autocomplete="off"></div>
     <div class="field"><label for="egDate">Date</label><input id="egDate" type="date"></div>
   </div>
-  <div class="radio">
+  <div class="radio" id="egMethods">
     <label><input type="radio" name="egMethod" value="paid" checked> Paid (cash / UPI / bank)</label>
     <label><input type="radio" name="egMethod" value="cut"> Settled via dealer cut</label>
   </div>
   <div class="field" id="egDealerBox" style="display:none"><label for="egDealer">Deducted From Which Dealer's Payment</label><select id="egDealer"></select></div>
+  <div id="egTransferInfo" class="hint" style="display:none"></div>
+  <div class="field"><label for="egNotes">Notes (optional)</label><input id="egNotes" autocomplete="off"></div>
   <div id="egNote"></div>
   <div class="row"><button class="btn ghost" id="egDelete" style="margin-right:auto;color:var(--err)">Delete entry</button><button class="btn ghost" data-close>Cancel</button><button class="btn" id="egSave">Save changes</button></div>
 </dialog>
@@ -841,16 +846,18 @@ function parseClients(sh) {
       if (hk === "total" && !b.totalCol) b.totalCol = k;
       else if (hk === "given" && !b.givenCol) b.givenCol = k;
       else if (hk === "date" && b.givenCol && !b.dateCol) b.dateCol = k;
+      else if (hk === "notes" && b.dateCol && !b.notesCol) b.notesCol = k;
       else if (hk === "totalgiven" && !b.tgCol) b.tgCol = k;
       else if (hk === "left" && !b.leftCol) b.leftCol = k;
     }
     b.name = String(sh.value(1, c) || (b.odCol && sh.value(1, b.odCol)) || "").trim();
     b.entries = []; b.owed = 0; b.given = 0;
-    const last = sh.lastRow([b.odCol, b.amtCol, b.givenCol, b.dateCol].filter(Boolean));
+    const last = sh.lastRow([b.odCol, b.amtCol, b.givenCol, b.dateCol, b.notesCol].filter(Boolean));
     for (let n = FIRST_DATA_ROW; n <= last; n++) {
       const e = { row: n, od: b.odCol ? sh.date(n, b.odCol) : null, amt: num(sh.value(n, b.amtCol)), given: b.givenCol ? num(sh.value(n, b.givenCol)) : null,
-                  gdate: b.dateCol ? (sh.date(n, b.dateCol) || sh.value(n, b.dateCol)) : null };
-      if (e.amt === null && e.given === null && !e.od && !e.gdate) continue;
+                  gdate: b.dateCol ? (sh.date(n, b.dateCol) || sh.value(n, b.dateCol)) : null,
+                  note: b.notesCol ? String(sh.value(n, b.notesCol) ?? "").trim() : "" };
+      if (e.amt === null && e.given === null && !e.od && !e.gdate && !e.note) continue;
       b.entries.push(e); b.owed += e.amt || 0; b.given += e.given || 0;
     }
     b.left = b.owed - b.given;
@@ -881,6 +888,7 @@ function learn() {
   N.cards = parseCards(S.cards);
   N.clients = parseClients(S.clients);
   N.clientsLegacy = N.clients.some(b => b.legacy);
+  N.clientsNoNotes = !N.clientsLegacy && N.clients.some(b => b.givenCol && b.dateCol && !b.notesCol);
   for (const b of N.clients) add("o.paid_by", b.name);
   for (const k of Object.keys(N.lists)) N.lists[k] = [...new Set(N.lists[k].reverse())];
   L = N;
@@ -1502,7 +1510,8 @@ const bankBlock = (S, bank) => bank ? clientForBank(parseClients(S.clients), ban
 const same$ = (a, b) => a !== null && b !== null && a !== undefined && b !== undefined && Math.abs(a - b) < 0.5;
 const sameDay = (a, b) => a instanceof Date && b instanceof Date && isoDate(a) === isoDate(b);
 function clientLinkRows(blk, date, amount) {
-  return blk.entries.filter(e => same$(e.given, amount) && sameDay(e.gdate, date)).map(e => e.row);
+  // a dealer cut or a client-to-client payment never mirrors a dealer's payment
+  return blk.entries.filter(e => same$(e.given, amount) && sameDay(e.gdate, date) && !["cut", "transfer"].includes(givenKind(e).kind)).map(e => e.row);
 }
 function dealerLinkRows(sh, client, date, amount) {
   const out = [];
@@ -1510,13 +1519,46 @@ function dealerLinkRows(sh, client, date, amount) {
     same$(num(sh.value(n, PAYMENT_COLS.amount)), amount) && bankStartsWith(sh.value(n, PAYMENT_COLS.bank), client)) out.push(n);
   return out.sort((a, b) => a - b);
 }
-function addClientGiven(S, blk, amount, dateVal) {
-  const cl = S.clients, last = cl.lastRow([blk.givenCol, blk.dateCol]), r = last + 1, st = last >= FIRST_DATA_ROW ? last : 0;
+function addClientGiven(S, blk, amount, dateVal, noteText = "") {
+  const cl = S.clients, last = cl.lastRow([blk.givenCol, blk.dateCol, blk.notesCol].filter(Boolean)), r = last + 1, st = last >= FIRST_DATA_ROW ? last : 0;
   cl.set(r, blk.givenCol, amount, st); cl.set(r, blk.dateCol, dateVal, st);
-  blk.entries.push({ row: r, given: amount, gdate: dateVal });
+  if (blk.notesCol && noteText) cl.set(r, blk.notesCol, noteText, st);
+  blk.entries.push({ row: r, given: amount, gdate: dateVal, note: noteText || "" });
   return r;
 }
-function clearClientRow(S, blk, r) { S.clients.set(r, blk.givenCol, null); S.clients.set(r, blk.dateCol, null); blk.entries = blk.entries.filter(e => e.row !== r); }
+function clearClientRow(S, blk, r) { S.clients.set(r, blk.givenCol, null); S.clients.set(r, blk.dateCol, null); if (blk.notesCol) S.clients.set(r, blk.notesCol, null); blk.entries = blk.entries.filter(e => e.row !== r); }
+
+/* What a "Given" entry is, read from its Notes (older sheets kept "Rahul Cut" in the Date column):
+   cut      "Rahul Cut" (+ " · extra")       settled by keeping it out of that dealer's payment
+   transfer "From Sandip" / "To Arko Da"      another client who held your money paid this client
+   note     anything else (free text)
+   The part after " · " is the free-text note you typed. */
+const NOTE_SEP = " · ";
+function givenKind(e, names) {
+  const raw = String(e.note || (e.gdate && !(e.gdate instanceof Date) ? e.gdate : "") || "").trim();
+  const i = raw.indexOf(NOTE_SEP), head = (i >= 0 ? raw.slice(0, i) : raw).trim(), extra = i >= 0 ? raw.slice(i + NOTE_SEP.length).trim() : "";
+  for (const [k, d] of Object.entries(DEALERS)) {
+    const first = d.name.split(" ")[0].toLowerCase();
+    if (head.toLowerCase() === first + " cut") return { kind: "cut", dealer: k, extra, head };
+  }
+  const m = head.match(/^(from|to)\s+(.+)$/i);
+  if (m) {
+    const other = (names || L.clients.map(b => b.name)).find(n => normName(n) === normName(m[2]));
+    if (other) return { kind: "transfer", dir: m[1].toLowerCase(), other, extra, head };
+  }
+  return { kind: raw ? "note" : "", extra: raw, head: "" };
+}
+const joinNote = (head, extra) => [head, String(extra || "").trim()].filter(Boolean).join(NOTE_SEP);
+const cutLabel = k => `${DEALERS[k].name.split(" ")[0]} Cut`;
+/* the other half of a client-to-client payment: same date, opposite amount, note pointing back */
+function transferPartner(S, blk, e, gk) {
+  const other = clientBlock(S, gk.other); if (!other) return null;
+  const wantDir = gk.dir === "from" ? "to" : "from", names = parseClients(S.clients).map(b => b.name);
+  const hit = other.entries.find(x => x.given !== null && e.given !== null && same$(x.given, -e.given) &&
+    (x.gdate instanceof Date && e.gdate instanceof Date ? sameDay(x.gdate, e.gdate) : !x.gdate && !e.gdate) &&
+    (g => g.kind === "transfer" && g.dir === wantDir && normName(g.other) === normName(blk.name))(givenKind(x, names)));
+  return hit ? { blk: other, row: hit.row, e: hit } : null;
+}
 function clearDealerRow(S, k, r) { for (const col of Object.values(PAYMENT_COLS)) S[k].set(r, col, null); }
 
 /* ======================= dealer payments + profit ======================= */
@@ -1862,15 +1904,19 @@ function renderClients() {
   const C = L.clients;
   $("migrateBox").innerHTML = L.clientsLegacy ? `<div class="panel" style="border:2px solid #fb8c00"><h2>One-Time Upgrade Of Payment Details</h2>
     <p class="hint">Adds an <b>Order Date</b> column before each client's payments and renames <b>Payments</b> to <b>Transaction Amount</b>. Existing amounts get their order date filled in where it can be matched to an order.</p>
-    <button class="btn warn" id="btnMigrate">Upgrade the sheet</button><div id="migNote"></div></div>` : "";
+    <button class="btn warn" id="btnMigrate">Upgrade the sheet</button><div id="migNote"></div></div>`
+    : L.clientsNoNotes ? `<div class="panel" style="border:2px solid #fb8c00"><h2>Add A Notes Column To Payment Details</h2>
+    <p class="hint">Adds a <b>Notes</b> column after each client's <b>Date</b> column, so the Date always keeps the real date and notes like "Rahul Cut" or "From Sandip" go beside it. Older entries that have "Rahul Cut" in the Date column get it moved to Notes (their Date is left empty, since it was never recorded). Totals and Left stay the same. Needed for "Paid by another client".</p>
+    <button class="btn warn" id="btnNotesCol">Add Notes column</button><div id="notesMigNote"></div></div>` : "";
   if ($("btnMigrate")) $("btnMigrate").onclick = migrateClients;
+  if ($("btnNotesCol")) $("btnNotesCol").onclick = addNotesColumn;
   const total = C.reduce((s, b) => s + b.left, 0);
   $("clientsLeft").textContent = inr(C.reduce((s, b) => s + Math.max(0, b.left), 0));
   const adv = C.reduce((s, b) => s + Math.max(0, -b.left), 0);
   $("clientsSub").textContent = `${C.filter(b => Math.round(b.left) > 0).length} of ${C.length} clients still have money to get.` + (adv ? ` You will get back ${inr(adv)} from clients you gave extra (net ${inr(total)}).` : "");
   $("clientCards").innerHTML = C.map((b, i) => {
     const zero = Math.round(b.left) === 0, extra = Math.round(b.left) < 0;
-    const rows = b.entries.map(e => `<tr><td>${fmtDate(e.od)}</td><td class="num">${e.amt !== null ? inr(e.amt) : ""}</td><td class="num">${e.given !== null ? inr(e.given) : ""}</td><td>${esc(fmtDate(e.gdate))}</td><td>${e.given !== null || e.gdate ? `<button class="btn small ghost" data-editgiven="${i}:${e.row}">Edit</button>` : ""}</td></tr>`).join("");
+    const rows = b.entries.map(e => `<tr><td>${fmtDate(e.od)}</td><td class="num">${e.amt !== null ? inr(e.amt) : ""}</td><td class="num">${e.given !== null ? inr(e.given) : ""}</td><td>${esc(fmtDate(e.gdate))}</td><td>${esc(e.note)}</td><td>${e.given !== null || e.gdate || e.note ? `<button class="btn small ghost" data-editgiven="${i}:${e.row}">Edit</button>` : ""}</td></tr>`).join("");
     return `<div class="ccard ${zero ? "zero" : extra ? "extra" : ""}">
       <h3>${esc(b.name)}</h3>
       <div class="left">${inr(b.left)}</div>
@@ -1880,7 +1926,7 @@ function renderClients() {
         <button class="btn small ghost" data-stmt="${i}">Share statement</button>
         <button class="btn small ${zero ? "" : "ghost"}" data-settle="${i}" ${b.entries.length ? "" : "disabled"}>Mark settled</button>
       </div>
-      ${b.entries.length ? `<details><summary>Details</summary><table class="list"><tr><th>Order date</th><th class="num">Transaction</th><th class="num">Given</th><th>Date</th><th></th></tr>${rows}</table></details>` : ""}
+      ${b.entries.length ? `<details><summary>Details</summary><div class="scroll"><table class="list"><tr><th>Order date</th><th class="num">Transaction</th><th class="num">Given</th><th>Date</th><th>Notes</th><th></th></tr>${rows}</table></div></details>` : ""}
     </div>`; }).join("") || `<div class="empty">No clients found in Payment Details.</div>`;
 }
 $("clientCards").addEventListener("click", e => {
@@ -1892,32 +1938,87 @@ $("clientCards").addEventListener("click", e => {
 });
 
 let payIdx = null;
+const pcMethod = () => document.querySelector("input[name=pcMethod]:checked").value;
+/* clients holding your money (Left below zero), biggest first, never the client being paid */
+const holders = except => L.clients.filter(b => Math.round(b.left) < 0 && normName(b.name) !== normName(except)).sort((a, b) => a.left - b.left);
 function openPay(i) {
   payIdx = i; const b = L.clients[i];
   $("pcTitle").textContent = `Pay ${b.name}`;
-  $("pcAmount").value = b.left > 0 ? Math.round(b.left) : ""; $("pcDate").value = isoDate(today());
-  document.querySelector('input[name=pcMethod][value=paid]').checked = true; $("pcDealerBox").style.display = "none";
+  $("pcAmount").value = b.left > 0 ? Math.round(b.left) : ""; $("pcDate").value = isoDate(today()); $("pcNotes").value = "";
+  document.querySelector('input[name=pcMethod][value=paid]').checked = true;
   $("pcDealer").innerHTML = Object.entries(DEALERS).map(([k, d]) => `<option value="${k}">${esc(d.name)}</option>`).join("");
-  $("pcNote").innerHTML = ""; $("dlgPayClient").showModal();
+  const hs = holders(b.name);
+  $("pcFrom").innerHTML = hs.length ? hs.map(h => `<option value="${esc(h.name)}">${esc(h.name)} (holds ${inr(-h.left)})</option>`).join("")
+    : `<option value="">No client is holding your money right now</option>`;
+  $("pcNote").innerHTML = ""; pcShow(); $("dlgPayClient").showModal();
 }
-document.querySelectorAll("input[name=pcMethod]").forEach(r => r.addEventListener("change", () => { $("pcDealerBox").style.display = r.value === "cut" && r.checked ? "block" : "none"; }));
+function pcShow() {
+  const m = pcMethod();
+  $("pcDealerBox").style.display = m === "cut" ? "block" : "none";
+  $("pcFromBox").style.display = m === "transfer" ? "block" : "none";
+  pcPreview();
+}
+function pcPreview() {
+  if (pcMethod() !== "transfer") { $("pcPreview").innerHTML = ""; return; }
+  const b = L.clients[payIdx], h = L.clients.find(x => normName(x.name) === normName($("pcFrom").value));
+  if (!h) { $("pcPreview").innerHTML = "Pick the client who paid. Only clients you gave extra (they hold your money) are listed."; return; }
+  let a = null; try { a = parseNumber($("pcAmount").value); } catch (e) {}
+  if (a === null) { $("pcPreview").innerHTML = ""; return; }
+  const side = (n, from, to) => `${esc(n)}: ${inr(from)} → <b>${inr(to)}</b>${Math.round(to) < 0 ? " (holds your money)" : Math.round(to) > 0 ? " (left to give)" : ""}`;
+  $("pcPreview").innerHTML = `${side(h.name, h.left, h.left + a)}<br>${side(b.name, b.left, b.left - a)}`;
+}
+document.querySelectorAll("input[name=pcMethod]").forEach(r => r.addEventListener("change", () => {
+  if (pcMethod() === "transfer") {   // suggest the most that can move: what this client is owed, up to what the other holds
+    const b = L.clients[payIdx], h = L.clients.find(x => normName(x.name) === normName($("pcFrom").value));
+    if (h && b.left > 0) $("pcAmount").value = Math.round(Math.min(b.left, -h.left));
+  }
+  pcShow();
+}));
+$("pcFrom").addEventListener("change", () => {
+  const b = L.clients[payIdx], h = L.clients.find(x => normName(x.name) === normName($("pcFrom").value));
+  if (h && b.left > 0) $("pcAmount").value = Math.round(Math.min(b.left, -h.left));
+  pcPreview();
+});
+$("pcAmount").addEventListener("input", pcPreview);
 $("pcSave").addEventListener("click", async () => {
   const b = L.clients[payIdx]; let amount;
   try { amount = parseNumber($("pcAmount").value); } catch (e) { note("pcNote", "err", "Enter the amount given."); return; }
-  const method = document.querySelector("input[name=pcMethod]:checked").value;
-  const dateVal = method === "cut" ? `${DEALERS[$("pcDealer").value].name.split(" ")[0]} Cut` : ($("pcDate").value ? fromIso($("pcDate").value) : today());
+  if (amount <= 0) { note("pcNote", "err", "Enter an amount above zero."); return; }
+  if (!$("pcDate").value) { note("pcNote", "err", "Pick the date."); return; }
+  const method = pcMethod(), dateVal = fromIso($("pcDate").value), extra = $("pcNotes").value.trim();
+  if (method !== "paid" && L.clientsNoNotes) { note("pcNote", "err", "Add the Notes column first (orange box at the top of Clients Payments)."); return; }
+  if (extra.includes(NOTE_SEP.trim()) ) { note("pcNote", "err", `Please don't use "${NOTE_SEP.trim()}" in the note.`); return; }
+  let from = null;
+  if (method === "transfer") {
+    from = L.clients.find(x => normName(x.name) === normName($("pcFrom").value));
+    if (!from) { note("pcNote", "err", "Pick the client who paid."); return; }
+    const holds = Math.max(0, -from.left), owed = b.left;
+    if (amount > holds + 0.5 && !confirm(`${from.name} holds only ${inr(holds)} of your money.\n\nAfter this you will owe ${from.name} ${inr(amount - holds)}. Save anyway?`)) return;
+    if (amount > owed + 0.5 && !confirm(`${b.name} is owed only ${inr(Math.max(0, owed))}.\n\nAfter this ${b.name} will hold ${inr(amount - Math.max(0, owed))} of your money. Save anyway?`)) return;
+  } else if (L.clientsNoNotes && extra) { note("pcNote", "err", "Add the Notes column first (orange box at the top of Clients Payments) to save a note."); return; }
+  const noteText = method === "cut" ? joinNote(cutLabel($("pcDealer").value), extra) : method === "transfer" ? joinNote(`From ${from.name}`, extra) : extra;
   $("pcSave").disabled = true;
   try {
     const res = await withData(S => {
       const blk = clientBlock(S, b.name);
       if (!blk) throw new Error(`${b.name} isn't in Payment Details any more.`);
-      if (dateVal instanceof Date && clientLinkRows(blk, dateVal, amount).length && !confirm(`${b.name} already has ${inr(amount)} given on ${fmtDate(dateVal)}. Add another one?`)) return { save: false, cancelled: true };
-      addClientGiven(S, blk, amount, dateVal);
+      if (clientLinkRows(blk, dateVal, amount).length && !confirm(`${b.name} already has ${inr(amount)} given on ${fmtDate(dateVal)}. Add another one?`)) return { save: false, cancelled: true };
+      if (method === "transfer") {
+        const fb = clientBlock(S, from.name);
+        if (!fb) throw new Error(`${from.name} isn't in Payment Details any more.`);
+        if (!fb.notesCol || !blk.notesCol) throw new Error("Add the Notes column first (orange box at the top of Clients Payments).");
+        addClientGiven(S, blk, amount, dateVal, noteText);
+        addClientGiven(S, fb, -amount, dateVal, joinNote(`To ${b.name}`, extra));
+        return {};
+      }
+      addClientGiven(S, blk, amount, dateVal, noteText);
       return {};
     });
     if (res.cancelled) { note("pcNote", "warn", "Nothing was added."); return; }
     $("dlgPayClient").close();
-    note("clientNote", "ok", `✔ Recorded ${inr(amount)} given to ${esc(b.name)}${method === "cut" ? ` (${esc(dateVal)})` : ""}.`);
+    note("clientNote", "ok", method === "transfer"
+      ? `✔ Recorded ${inr(amount)} paid to ${esc(b.name)} by ${esc(from.name)} on ${fmtDate(dateVal)}. ${esc(from.name)}'s balance and ${esc(b.name)}'s balance are both updated.`
+      : `✔ Recorded ${inr(amount)} given to ${esc(b.name)} on ${fmtDate(dateVal)}${method === "cut" ? ` (${esc(cutLabel($("pcDealer").value))})` : ""}.`);
   } catch (e) { note("pcNote", "err", esc(e.message)); }
   finally { $("pcSave").disabled = false; }
 });
@@ -1931,7 +2032,8 @@ async function settleClient(i) {
       const blk = parseClients(S.clients).find(x => normName(x.name) === normName(b.name));
       if (!blk) throw new Error(`${b.name} isn't in Payment Details any more.`);
       const H = S.history, settled = today();
-      let hr = Math.max(1, H.lastRow([1, 2, 3, 4, 5, 6], 2));
+      if (blk.entries.some(e => e.note) && normKey(String(H.raw(1, 7) || "")) !== "notes") { H.set(1, 7, "Notes"); H.op({ op: "copyFormat", from: [1, 6, 1, 1], to: [1, 7] }); }
+      let hr = Math.max(1, H.lastRow([1, 2, 3, 4, 5, 6, 7], 2));
       for (const e of blk.entries) {
         hr++;
         H.set(hr, 1, settled); H.set(hr, 2, blk.name);
@@ -1939,7 +2041,8 @@ async function settleClient(i) {
         if (e.amt !== null) H.set(hr, 4, e.amt);
         if (e.given !== null) H.set(hr, 5, e.given);
         if (e.gdate) H.set(hr, 6, e.gdate instanceof Date ? e.gdate : String(e.gdate));
-        for (const c of [blk.odCol, blk.amtCol, blk.givenCol, blk.dateCol]) if (c && S.clients.raw(e.row, c) !== "") S.clients.set(e.row, c, null);
+        if (e.note) H.set(hr, 7, e.note);
+        for (const c of [blk.odCol, blk.amtCol, blk.givenCol, blk.dateCol, blk.notesCol]) if (c && S.clients.raw(e.row, c) !== "") S.clients.set(e.row, c, null);
       }
     });
     note("clientNote", "ok", `✔ ${esc(b.name)} settled. Their rows are saved in the "Settled history" tab of Payment Details.`);
@@ -1962,7 +2065,7 @@ function renderPayCheck() {
       const dates = b.entries.flatMap(e => [e.od, e.gdate]).filter(d => d instanceof Date);
       if (!dates.length || p.date < new Date(Math.min(...dates))) continue;
       const dealerSame = (D.payments || []).filter(q => q.date && sameDay(q.date, p.date) && same$(q.amount, p.amount) && bankStartsWith(q.bank, b.name)).length;
-      const clientSame = b.entries.filter(e => same$(e.given, p.amount) && sameDay(e.gdate, p.date)).length;
+      const clientSame = b.entries.filter(e => same$(e.given, p.amount) && sameDay(e.gdate, p.date) && !["cut", "transfer"].includes(givenKind(e).kind)).length;
       if (clientSame < dealerSame && !issues.some(x => x.kind === "missing" && x.k === k && x.row === p.row))
         issues.push({ kind: "missing", k, row: p.row, client: b.name, date: p.date, amount: p.amount,
           html: `${esc(DEALERS[k].name)} row ${p.row}: paid <b>${esc(b.name)}</b> ${inr(p.amount)} on ${fmtDate(p.date)}, but it's not in ${esc(b.name)}'s Clients Payments.` });
@@ -1972,7 +2075,7 @@ function renderPayCheck() {
   }
   for (const b of L.clients) {
     const seen = {};
-    for (const e of b.entries) if (e.given !== null && e.gdate) { const key = (e.gdate instanceof Date ? isoDate(e.gdate) : String(e.gdate)) + "|" + e.given; (seen[key] = seen[key] || []).push(e.row); }
+    for (const e of b.entries) if (e.given !== null && e.gdate) { const key = (e.gdate instanceof Date ? isoDate(e.gdate) : String(e.gdate)) + "|" + e.given + "|" + normName(givenKind(e).head); (seen[key] = seen[key] || []).push(e.row); }
     for (const rows of Object.values(seen)) if (rows.length > 1)
       issues.push({ kind: "dup", id: `c|${normName(b.name)}|${rows.join(",")}`, html: `<b>${esc(b.name)}</b>: payment rows ${rows.join(", ")} have the same amount and date. Check it wasn't entered twice (Details › Edit).` });
   }
@@ -2002,7 +2105,7 @@ function renderPayCheck() {
 /* statement image for WhatsApp */
 async function shareStatement(b) {
   const tx = b.entries.filter(e => e.amt !== null), gv = b.entries.filter(e => e.given !== null);
-  const W = 1080, lineH = 54, H = 420 + (tx.length + gv.length) * lineH + 260;
+  const W = 1080, lineH = 54, H = 420 + (tx.length + gv.length + gv.filter(e => e.note).length) * lineH + 260;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
@@ -2014,7 +2117,10 @@ async function shareStatement(b) {
   for (const e of tx) line(e.od ? fmtDate(e.od) : "-", inr(e.amt));
   line("Total", inr(b.owed), true); y += 20;
   g.fillStyle = "#128c7e"; g.font = "800 38px system-ui, sans-serif"; g.fillText("Given", 60, y); y += lineH;
-  for (const e of gv) line(String(fmtDate(e.gdate) || "-"), inr(e.given));
+  for (const e of gv) {
+    line(String(fmtDate(e.gdate) || "-"), inr(e.given));
+    if (e.note) { y -= 8; g.fillStyle = "#5b6866"; g.font = "italic 500 30px system-ui, sans-serif"; let t = e.note; while (t.length > 4 && g.measureText(t).width > W - 160) t = t.slice(0, -2); g.fillText(t === e.note ? t : t + "…", 90, y); y += lineH; }
+  }
   line("Total given", inr(b.given), true); y += 30;
   const zero = Math.round(b.left) === 0;
   g.fillStyle = zero ? "#e8f5e9" : "#fdecea"; g.fillRect(40, y - 20, W - 80, 130);
@@ -2037,13 +2143,14 @@ $("acSave").addEventListener("click", async () => {
     await withData(S => {
       const cl = S.clients, blocks = parseClients(cl), prev = blocks[blocks.length - 1];
       const start = (prev ? prev.leftCol : 2) + 2, Lt = c => colLetter(start + c);
-      const od = start, amt = start + 1, tot = start + 2, given = start + 3, date = start + 4, tg = start + 5, left = start + 6;
-      if (prev) cl.op({ op: "copyFormat", from: [1, prev.odCol, Math.max(cl.maxRow(), 60), 7], to: [1, od] });
+      const withNotes = !blocks.length || blocks.every(b => b.notesCol), w = withNotes ? 1 : 0;   // same layout as the other clients
+      const od = start, amt = start + 1, tot = start + 2, given = start + 3, date = start + 4, notesC = start + 5, tg = start + 5 + w, left = start + 6 + w;
+      if (prev) cl.op({ op: "copyFormat", from: [1, prev.odCol, Math.max(cl.maxRow(), 60), 7 + w], to: [1, od] });
       cl.set(1, amt, name);
-      [["Order Date", od], ["Transaction Amount", amt], ["Total", tot], ["Given", given], ["Date", date], ["Total Given", tg], ["Left", left]].forEach(([h, c]) => cl.set(2, c, h));
+      [["Order Date", od], ["Transaction Amount", amt], ["Total", tot], ["Given", given], ["Date", date], ...(withNotes ? [["Notes", notesC]] : []), ["Total Given", tg], ["Left", left]].forEach(([h, c]) => cl.set(2, c, h));
       cl.set(3, tot, `=SUM(${Lt(1)}3:${Lt(1)}1997)`);
       cl.set(3, tg, `=SUM(${Lt(3)}3:${Lt(3)}1997)`);
-      cl.set(3, left, `=SUM(${Lt(2)}3-${Lt(5)}3)`);
+      cl.set(3, left, `=SUM(${Lt(2)}3-${Lt(5 + w)}3)`);
       cl.set(2, 1, `=SUM(${[...blocks.map(b => colLetter(b.leftCol)), colLetter(left)].map(c => c + "3").join(",")})`);
     });
     $("dlgAddClient").close();
@@ -2092,6 +2199,38 @@ async function migrateClients() {
   } catch (e) { note("clientNote", "err", esc(e.message)); if ($("btnMigrate")) $("btnMigrate").disabled = false; }
 }
 
+/* one-time upgrade: a Notes column after each client's Date column; "Rahul Cut" moves from Date to Notes */
+async function addNotesColumn() {
+  if (!confirm("Add a Notes column after the Date column of every client in Payment Details?\n\nTotals and Left stay the same.")) return;
+  $("btnNotesCol").disabled = true; note("notesMigNote", "info", "Adding the column… (step 1 of 2)");
+  try {
+    await withData(S => {
+      // skip a block whose column after Date is already the new empty one (a half-finished earlier try)
+      const need = parseClients(S.clients).filter(b => b.givenCol && b.dateCol && !b.notesCol && S.clients.value(2, b.dateCol + 1) !== null);
+      if (!need.length) return { save: false };
+      S.clients.op({ op: "insertCols", cols: need.map(b => b.dateCol + 1) });
+      return {};
+    }, { reload: true });
+    note("notesMigNote", "info", "Adding the column… (step 2 of 2)");
+    const res = await withData(S => {
+      const cl = S.clients; let moved = 0;
+      for (let c = 1; c <= cl.maxCol(); c++) {
+        // the new, still empty column right after a client's Date (Total Given now sits one further right)
+        if (normKey(cl.value(2, c) || "") !== "date" || normKey(cl.value(2, c - 1) || "") !== "given" || cl.value(2, c + 1) !== null || normKey(cl.value(2, c + 2) || "") !== "totalgiven") continue;
+        cl.set(2, c + 1, "Notes");
+        cl.op({ op: "copyFormat", from: [1, c, Math.max(cl.maxRow(), 60), 1], to: [1, c + 1] });
+        for (let n = FIRST_DATA_ROW; n <= cl.maxRow(); n++) {
+          const v = cl.raw(n, c);
+          if (v === "" || v === null || (typeof v === "object" && v.d) || typeof v === "number" || /^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(String(v).trim())) continue;
+          cl.set(n, c + 1, String(v).trim()); cl.set(n, c, null); moved++;
+        }
+      }
+      return { moved };
+    }, { reload: true });
+    note("clientNote", "ok", `✔ Notes column added for every client.${res.moved ? ` ${res.moved} "Cut" notes moved from Date to Notes; add their dates from Details › Edit if you know them.` : ""}`);
+  } catch (e) { note("clientNote", "err", esc(e.message)); if ($("btnNotesCol")) $("btnNotesCol").disabled = false; }
+}
+
 /* ======================= tracking search ======================= */
 const TRACK_FIELDS = [["date", "Order Date"], ["by", "Order Placed By"], ["platform", "Platform"], ["model", "Model"], ["qty", "Quantity"], ["card", "Card Details"],
   ["paid_by", "Amount Paid By"], ["amount", "Amount"], ["return", "Return Amount"], ["commission", "Commission"], ["commission_cut", "Commission Cut"],
@@ -2127,7 +2266,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v08.12-2";
+const APP_VERSION = "v12.12-1";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
@@ -2228,37 +2367,64 @@ $("epDelete").addEventListener("click", () => savePay(true));
 let editGiven = null;
 function openEditGiven(i, row) {
   const b = L.clients[i], e = b.entries.find(x => x.row === row); if (!e) return;
-  editGiven = { name: b.name, row };
+  const gk = givenKind(e);
+  editGiven = { name: b.name, row, gk, hadDate: e.gdate instanceof Date };
   $("egTitle").textContent = `Edit Payment Given · ${b.name}`;
   $("egAmount").value = e.given ?? "";
-  const isCut = e.gdate && !(e.gdate instanceof Date);
   $("egDate").value = e.gdate instanceof Date ? isoDate(e.gdate) : "";
-  $("egDealer").innerHTML = Object.entries(DEALERS).map(([k, d]) => `<option value="${k}" ${isCut && String(e.gdate).toLowerCase().startsWith(d.name.split(" ")[0].toLowerCase()) ? "selected" : ""}>${esc(d.name)}</option>`).join("");
-  document.querySelector(`input[name=egMethod][value=${isCut ? "cut" : "paid"}]`).checked = true;
-  $("egDealerBox").style.display = isCut ? "block" : "none";
+  $("egNotes").value = gk.extra;
+  $("egDealer").innerHTML = Object.entries(DEALERS).map(([k, d]) => `<option value="${k}" ${gk.kind === "cut" && gk.dealer === k ? "selected" : ""}>${esc(d.name)}</option>`).join("");
+  document.querySelector(`input[name=egMethod][value=${gk.kind === "cut" ? "cut" : "paid"}]`).checked = true;
+  const tr = gk.kind === "transfer";
+  $("egMethods").style.display = tr ? "none" : "";
+  $("egDealerBox").style.display = gk.kind === "cut" ? "block" : "none";
+  $("egTransferInfo").style.display = tr ? "block" : "none";
+  $("egTransferInfo").innerHTML = tr ? (gk.dir === "from" ? `Paid to ${esc(b.name)} by <b>${esc(gk.other)}</b> (who held your money).` : `<b>${esc(b.name)}</b> paid this to <b>${esc(gk.other)}</b> for you.`) +
+    ` Changing the amount or date, or deleting, also changes the matching entry in ${esc(gk.other)}'s payments.` : "";
   $("egNote").innerHTML = ""; $("dlgEditGiven").showModal();
 }
 document.querySelectorAll("input[name=egMethod]").forEach(r => r.addEventListener("change", () => { $("egDealerBox").style.display = document.querySelector("input[name=egMethod]:checked").value === "cut" ? "block" : "none"; }));
 async function saveGiven(del) {
-  const { name, row } = editGiven; let amount = null, dateVal = null;
+  const { name, row, gk, hadDate } = editGiven; let amount = null, dateVal = null, noteText = "";
+  const tr = gk.kind === "transfer", extra = $("egNotes").value.trim();
   if (!del) {
     try { amount = parseNumber($("egAmount").value); } catch (e) { note("egNote", "err", "Enter a valid amount."); return; }
-    const cut = document.querySelector("input[name=egMethod]:checked").value === "cut";
-    dateVal = cut ? `${DEALERS[$("egDealer").value].name.split(" ")[0]} Cut` : ($("egDate").value ? fromIso($("egDate").value) : null);
-    if (!dateVal) { note("egNote", "err", "Pick the date."); return; }
-  } else if (!confirm(`Delete this payment given to ${name}?`)) return;
+    dateVal = $("egDate").value ? fromIso($("egDate").value) : null;
+    if (!dateVal && hadDate) { note("egNote", "err", "Pick the date."); return; }
+    if (extra.includes(NOTE_SEP.trim())) { note("egNote", "err", `Please don't use "${NOTE_SEP.trim()}" in the note.`); return; }
+    const cut = !tr && document.querySelector("input[name=egMethod]:checked").value === "cut";
+    noteText = tr ? joinNote(gk.head, extra) : cut ? joinNote(cutLabel($("egDealer").value), extra) : extra;
+    if (!cut && !tr && !dateVal) { note("egNote", "err", "Pick the date."); return; }
+    if (tr && Math.sign(amount) !== Math.sign(L.clients.find(b => b.name === name).entries.find(x => x.row === row).given || 1)) { note("egNote", "err", gk.dir === "to" ? "This entry is the money that left this client, so it stays below zero (e.g. −10000)." : "Enter an amount above zero."); return; }
+  } else if (!confirm(tr ? `Delete this payment, and its matching entry in ${gk.other}'s payments?` : `Delete this payment given to ${name}?`)) return;
   $("egSave").disabled = true;
   try {
     const res = await withData(S => {
       const blk = clientBlock(S, name);
       if (!blk) throw new Error(`${name} isn't in Payment Details any more.`);
-      const oldAmt = num(S.clients.value(row, blk.givenCol)), oldDate = S.clients.date(row, blk.dateCol);
-      let linked = null;   // the dealer payment this entry mirrors, if any
-      if (oldDate) for (const k of Object.keys(DEALERS)) if (S[k]) { const r = dealerLinkRows(S[k], blk.name, oldDate, oldAmt); if (r.length) { linked = { k, row: r[0] }; break; } }
-      S.clients.set(row, blk.givenCol, del ? null : amount);
-      S.clients.set(row, blk.dateCol, del ? null : dateVal);
+      const cur = blk.entries.find(x => x.row === row);
+      if (!cur) throw new Error("This entry isn't in Payment Details any more.");
+      if ((noteText || (cur.gdate && !(cur.gdate instanceof Date))) && !blk.notesCol && !del) throw new Error("Add the Notes column first (orange box at the top of Clients Payments).");
+      const out = {};
+      if (tr) {   // the other client's half moves with this one
+        const p = transferPartner(S, blk, cur, givenKind(cur, parseClients(S.clients).map(b => b.name)));
+        if (p) {
+          if (del) clearClientRow(S, p.blk, p.row);
+          else { S.clients.set(p.row, p.blk.givenCol, -amount); S.clients.set(p.row, p.blk.dateCol, dateVal); S.clients.set(p.row, p.blk.notesCol, joinNote(`${gk.dir === "from" ? "To" : "From"} ${name}`, extra)); }
+          out.link = `${del ? "Also removed" : "Also updated"} the matching entry in ${p.blk.name}'s payments (row ${p.row}).`;
+        } else out.link = `No matching entry was found in ${gk.other}'s payments, so only this one was ${del ? "deleted" : "changed"}. Check ${gk.other}'s Details.`;
+        if (del) clearClientRow(S, blk, row);
+        else { S.clients.set(row, blk.givenCol, amount); S.clients.set(row, blk.dateCol, dateVal); S.clients.set(row, blk.notesCol, noteText || null); }
+        return out;
+      }
+      const oldAmt = num(S.clients.value(row, blk.givenCol)), oldDate = S.clients.date(row, blk.dateCol), oldKind = givenKind(cur).kind;
+      let linked = null;   // the dealer payment this entry mirrors, if any (cuts and client-to-client payments never mirror one)
+      if (oldDate && oldKind !== "cut") for (const k of Object.keys(DEALERS)) if (S[k]) { const r = dealerLinkRows(S[k], blk.name, oldDate, oldAmt); if (r.length) { linked = { k, row: r[0] }; break; } }
+      if (del) clearClientRow(S, blk, row);
+      else { S.clients.set(row, blk.givenCol, amount); S.clients.set(row, blk.dateCol, dateVal); if (blk.notesCol) S.clients.set(row, blk.notesCol, noteText || null); }
       if (!linked) return {};
-      if (del || !(dateVal instanceof Date)) { clearDealerRow(S, linked.k, linked.row); return { link: `Also removed from ${DEALERS[linked.k].name}'s payments (row ${linked.row}).` }; }
+      const nowCut = !del && givenKind({ note: noteText }).kind === "cut";
+      if (del || nowCut || !dateVal) { clearDealerRow(S, linked.k, linked.row); return { link: `Also removed from ${DEALERS[linked.k].name}'s payments (row ${linked.row}).` }; }
       S[linked.k].set(linked.row, PAYMENT_COLS.date, dateVal); S[linked.k].set(linked.row, PAYMENT_COLS.amount, amount);
       return { link: `${DEALERS[linked.k].name}'s payment row ${linked.row} updated to match.` };
     });
