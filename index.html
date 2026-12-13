@@ -854,7 +854,8 @@ function learnDealer(sh) {
    Bank names ("Sandip", "Sandip HDFC Cash Deposit"). The short name is the first word of the full name,
    unless it is set here (keys: the full name in lower case without spaces). */
 const DEALER_NAMES = { arkokaran: "Arko Da", tapabratadas: "Tapo Da", manojpaul: "Manoj Da" };
-const dealerName = full => DEALER_NAMES[normName(full)] || String(full || "").trim().split(/\s+/)[0];
+// a name that is already short ("Arko Da", e.g. an older saved copy of the sheet) stays as it is
+const dealerName = full => DEALER_NAMES[normName(full)] || (/\s+da$/i.test(String(full || "").trim()) ? String(full).trim().replace(/\s+/g, " ") : String(full || "").trim().split(/\s+/)[0]);
 const clientNames = b => [...new Set([b.name, dealerName(b.name)].filter(Boolean))];
 const isClient = (b, x) => !!x && clientNames(b).some(n => normName(n) === normName(x));
 function parseClients(sh) {
@@ -2330,7 +2331,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v13.12-4";
+const APP_VERSION = "v13.12-5";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
