@@ -849,6 +849,14 @@ function learnDealer(sh) {
   return D;
 }
 
+/* A client has two names: the full name in Payment Details ("Sandip Pramanik", shown only on Clients Payments)
+   and the short name used everywhere in the dealer sheets: Paid By, Order Placed By, the start of card names and
+   Bank names ("Sandip", "Sandip HDFC Cash Deposit"). The short name is the first word of the full name,
+   unless it is set here (keys: the full name in lower case without spaces). */
+const DEALER_NAMES = { arkokaran: "Arko Da", tapabratadas: "Tapo Da", manojpaul: "Manoj Da" };
+const dealerName = full => DEALER_NAMES[normName(full)] || String(full || "").trim().split(/\s+/)[0];
+const clientNames = b => [...new Set([b.name, dealerName(b.name)].filter(Boolean))];
+const isClient = (b, x) => !!x && clientNames(b).some(n => normName(n) === normName(x));
 function parseClients(sh) {
   const blocks = [];
   if (!sh) return blocks;
@@ -906,7 +914,7 @@ function learn() {
   N.clients = parseClients(S.clients);
   N.clientsLegacy = N.clients.some(b => b.legacy);
   N.clientsNoNotes = !N.clientsLegacy && N.clients.some(b => b.givenCol && b.dateCol && !b.notesCol);
-  for (const b of N.clients) add("o.paid_by", b.name);
+  for (const b of N.clients) add("o.paid_by", dealerName(b.name));   // the dealer sheets use the short name
   for (const k of Object.keys(N.lists)) N.lists[k] = [...new Set(N.lists[k].reverse())];
   L = N;
   refreshDatalists(); renderAll();
@@ -1394,7 +1402,7 @@ function writeOrderRow(sh, d, row, styleRow) {
 function addClientTxn(S, dealerKey, row) {
   const sh = S[dealerKey], paidBy = String(sh.value(row, ORDER_COLS.paid_by) || "").trim();
   if (!paidBy || OWNERS.includes(normName(paidBy))) return null;
-  const blocks = parseClients(S.clients), b = blocks.find(x => normName(x.name) === normName(paidBy));
+  const blocks = parseClients(S.clients), b = blocks.find(x => isClient(x, paidBy));
   const amt = (num(sh.value(row, ORDER_COLS.amount)) || 0) + (num(sh.value(row, ORDER_COLS.commission_cut)) || 0);
   if (!b) return { ok: false, text: `${paidBy} isn't in Payment Details yet, so ₹${amt} wasn't added. Add them on the Clients Payments tab.` };
   if (b.legacy || !b.odCol) return { ok: false, text: `Payment Details needs the one-time upgrade (Clients Payments tab) before amounts can be added for ${paidBy}.` };
@@ -1521,15 +1529,17 @@ $("ofdList").addEventListener("click", async e => {
    A dealer payment whose Bank is a client's name = the dealer paid that client directly.
    It is mirrored in Payment Details as Given = amount, Date = payment date (the usual way).
    The pair is matched by client + amount + date, so each side is written only once. */
-const clientBlock = (S, name) => name ? parseClients(S.clients).find(b => normName(b.name) === normName(name)) : null;
+const clientBlock = (S, name) => name ? parseClients(S.clients).find(b => isClient(b, name)) : null;
 /* Bank text that starts with a client's name ("Arko Da", "Arko Da SBI Cash Deposit") belongs to that client; longest name wins */
 function bankStartsWith(bank, client) {
   const t = String(bank || "").trim().toLowerCase().replace(/\s+/g, " "), n = String(client || "").trim().toLowerCase().replace(/\s+/g, " ");
   return !!n && (t === n || (t.startsWith(n) && !/[a-z0-9]/.test(t[n.length])));
 }
+// how much of the bank text is this client's name (full or short), 0 if none
+const bankMatch = (bank, b) => Math.max(0, ...clientNames(b).filter(n => bankStartsWith(bank, n)).map(n => n.length));
 function clientForBank(blocks, bank) {
-  let best = null;
-  for (const b of blocks) if (bankStartsWith(bank, b.name) && (!best || b.name.length > best.name.length)) best = b;
+  let best = null, bestLen = 0;
+  for (const b of blocks) { const l = bankMatch(bank, b); if (l > bestLen) { best = b; bestLen = l; } }
   return best;
 }
 const bankBlock = (S, bank) => bank ? clientForBank(parseClients(S.clients), bank) : null;
@@ -1539,10 +1549,10 @@ function clientLinkRows(blk, date, amount) {
   // a dealer cut or a client-to-client payment never mirrors a dealer's payment
   return blk.entries.filter(e => same$(e.given, amount) && sameDay(e.gdate, date) && !["cut", "transfer", "back"].includes(givenKind(e).kind)).map(e => e.row);
 }
-function dealerLinkRows(sh, client, date, amount) {
-  const out = [];
+function dealerLinkRows(sh, client, date, amount) {   // client: the full name from Payment Details
+  const out = [], b = { name: client };
   for (const n of sh.rows.keys()) if (n >= FIRST_DATA_ROW && sameDay(sh.date(n, PAYMENT_COLS.date), date) &&
-    same$(num(sh.value(n, PAYMENT_COLS.amount)), amount) && bankStartsWith(sh.value(n, PAYMENT_COLS.bank), client)) out.push(n);
+    same$(num(sh.value(n, PAYMENT_COLS.amount)), amount) && bankMatch(sh.value(n, PAYMENT_COLS.bank), b) > 0) out.push(n);
   return out.sort((a, b) => a - b);
 }
 function addClientGiven(S, blk, amount, dateVal, noteText = "") {
@@ -1562,7 +1572,7 @@ function clearClientRow(S, blk, r) { S.clients.set(r, blk.givenCol, null); S.cli
 const NOTE_SEP = " · ";
 // The name written in Notes is the client's first name, as it reads on their shared statement
 // ("Arko Da" -> Arko, "Manoj Paul" -> Manoj). Where the first name isn't the sheet name's first word, set it here.
-const NOTE_NAMES = { tapoda: "Tapabrata" };   // keys: the sheet name in lower case without spaces
+const NOTE_NAMES = { tapoda: "Tapabrata" };   // keys: the name in lower case without spaces (full names need none: their first word is used)
 const noteName = n => NOTE_NAMES[normName(n)] || String(n).trim().split(/\s+/)[0];
 const BACK_HEAD = "Paid back to Aritra";
 function givenKind(e, names) {
@@ -1576,7 +1586,7 @@ function givenKind(e, names) {
   const m = head.match(/^(from|to)\s+(.+)$/i);
   if (m) {
     const all = names || L.clients.map(b => b.name), w = normName(m[2]);
-    const other = all.find(n => normName(n) === w) || all.find(n => normName(noteName(n)) === w);   // "Arko Da" (older notes) or "Arko"
+    const other = all.find(n => normName(n) === w) || all.find(n => normName(noteName(n)) === w) || all.find(n => normName(dealerName(n)) === w);   // "Arko", or older notes "Arko Da"
     if (other) return { kind: "transfer", dir: m[1].toLowerCase(), other, extra, head };
   }
   return { kind: raw ? "note" : "", extra: raw, head: "" };
@@ -2107,7 +2117,7 @@ function renderPayCheck() {
       // only the period the client still has open entries for; older ones were settled and cleared on purpose
       const dates = b.entries.flatMap(e => [e.od, e.gdate]).filter(d => d instanceof Date);
       if (!dates.length || p.date < new Date(Math.min(...dates))) continue;
-      const dealerSame = (D.payments || []).filter(q => q.date && sameDay(q.date, p.date) && same$(q.amount, p.amount) && bankStartsWith(q.bank, b.name)).length;
+      const dealerSame = (D.payments || []).filter(q => q.date && sameDay(q.date, p.date) && same$(q.amount, p.amount) && bankMatch(q.bank, b) > 0).length;
       const clientSame = b.entries.filter(e => same$(e.given, p.amount) && sameDay(e.gdate, p.date) && !["cut", "transfer", "back"].includes(givenKind(e).kind)).length;
       if (clientSame < dealerSame && !issues.some(x => x.kind === "missing" && x.k === k && x.row === p.row))
         issues.push({ kind: "missing", k, row: p.row, client: b.name, date: p.date, amount: p.amount,
@@ -2181,6 +2191,9 @@ $("btnAddClient").addEventListener("click", () => { $("acName").value = ""; $("a
 $("acSave").addEventListener("click", async () => {
   const name = $("acName").value.trim(); if (!name) { note("acNote", "err", "Type the client's name."); return; }
   if (L.clients.some(b => normName(b.name) === normName(name))) { note("acNote", "err", `${name} already exists.`); return; }
+  // two clients can't share a short name, or dealer rows couldn't tell them apart
+  const clash = L.clients.find(b => normName(dealerName(b.name)) === normName(dealerName(name)) || isClient(b, name));
+  if (clash) { note("acNote", "err", `${esc(name)} would be "${esc(dealerName(name))}" in the dealer sheets, the same as ${esc(clash.name)}. Use a different first name.`); return; }
   if (L.clientsLegacy) { note("acNote", "err", "Do the one-time upgrade on the Clients Payments tab first."); return; }
   try {
     await withData(S => {
@@ -2317,7 +2330,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v13.12-3";
+const APP_VERSION = "v13.12-4";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
