@@ -943,7 +943,10 @@ const field = (prefix, k) => document.getElementById(prefix + k);
 function refreshDatalists() {
   const keys = [...ORDER_FIELDS.map(f => "o." + f[0]), ...PAY_FIELDS.map(f => "p." + f[0])].filter(k => !NO_LIST.has(k.slice(2)));
   $("datalists").innerHTML = keys.map(key => {
-    const f = key.slice(2), vals = [...new Set([...(hist[key] || []), ...(L.lists[key] || []), ...(DEFAULT_LISTS[f] || [])])];
+    // one spelling per value, whatever the capitals or spaces: the sheet's spelling wins over what was typed on this device
+    const f = key.slice(2), seen = new Map();
+    for (const v of [...(L.lists[key] || []), ...(DEFAULT_LISTS[f] || []), ...(hist[key] || [])]) { const t = String(v).replace(/\s+/g, " ").trim(), k = t.toLowerCase(); if (t && !seen.has(k)) seen.set(k, t); }
+    const vals = [...seen.values()];
     const allNum = vals.length && vals.every(v => /^-?\d+(\.\d+)?$/.test(v));
     vals.sort(allNum ? (x, y) => x - y : (x, y) => x.localeCompare(y, undefined, { sensitivity: "base", numeric: true }));
     SUGG[key] = vals;
@@ -2331,7 +2334,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v13.12-5";
+const APP_VERSION = "v13.12-6";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
@@ -2430,10 +2433,12 @@ $("epDelete").addEventListener("click", () => savePay(true));
 
 /* ---------- a client who held your money pays it back to you ---------- */
 let backIdx = null;
-function ownAccounts() {   // "Own SBI" in the dealer Bank column -> "Aritra SBI"
-  const out = new Set(["Aritra SBI", "Aritra PNB", "Aritra Axis", "Aritra ICICI", "Aritra HDFC"]);
-  for (const v of [...(L.lists["p.bank"] || []), ...(hist["p.bank"] || [])]) { const m = String(v).trim().match(/^own\s+([A-Za-z]+)$/i); if (m) out.add("Aritra " + (m[1].length <= 4 ? m[1].toUpperCase() : m[1][0].toUpperCase() + m[1].slice(1).toLowerCase())); }
-  return [...out].sort();
+function ownAccounts() {   // "Own SBI" in the dealer Bank column -> "Aritra SBI"; bank names in capitals, one entry per account
+  const out = new Map();
+  const add = v => { const k = normName(v); if (!out.has(k)) out.set(k, v); };
+  ["Aritra SBI", "Aritra PNB", "Aritra AXIS", "Aritra ICICI", "Aritra HDFC"].forEach(add);
+  for (const v of [...(L.lists["p.bank"] || []), ...(hist["p.bank"] || [])]) { const m = String(v).trim().match(/^own\s+([A-Za-z]+)$/i); if (m) add("Aritra " + m[1].toUpperCase()); }
+  return [...out.values()].sort((a, b) => a.localeCompare(b));
 }
 function openBack(i) {
   backIdx = i; const b = L.clients[i], holds = Math.max(0, -Math.round(b.left));
