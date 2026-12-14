@@ -2188,15 +2188,63 @@ function imgCanvas(H) {
       g.save(); g.globalAlpha = .07; g.strokeStyle = IMG.TEAL; g.lineWidth = 3; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(W + 40, H + 40, 160 + i * 70, Math.PI, Math.PI * 1.5); g.stroke(); } g.restore();
       const hg = g.createLinearGradient(0, 0, W, 300); hg.addColorStop(0, IMG.TEAL); hg.addColorStop(1, IMG.TEAL2);
       g.fillStyle = hg; g.beginPath(); g.roundRect(0, -40, W, 340, 40); g.fill();
+      g.save(); g.beginPath(); g.roundRect(0, -40, W, 340, 40); g.clip(); k.mandala(W - 60, 150); g.restore();   // line-art corner ornament
       g.fillStyle = "rgba(255,255,255,.16)"; g.beginPath(); g.roundRect(P, 52, 84, 84, 24); g.fill();
       g.fillStyle = "#fff"; g.font = F(800, 36); g.textAlign = "center"; g.fillText("DD", P + 42, 108); g.textAlign = "left";
       g.font = F(800, 46); g.fillText("Digital Den", P + 110, 92);
       g.fillStyle = "rgba(255,255,255,.85)"; g.font = F(500, 28); g.fillText(subtitle, P + 110, 128);
       g.font = F(600, 26); const ds = imgDate(date), dw = g.measureText(ds).width + 44;
-      g.fillStyle = "rgba(255,255,255,.18)"; g.beginPath(); g.roundRect(W - P - dw, 68, dw, 52, 26); g.fill(); g.fillStyle = "#fff"; g.fillText(ds, W - P - dw + 22, 103);
+      // date pill on the right, on the same line as the name below
+      g.fillStyle = "rgba(6,78,70,.82)"; g.beginPath(); g.roundRect(W - P - dw, 218, dw, 52, 26); g.fill();   // solid, so it reads over the ornament
+      g.strokeStyle = "rgba(246,206,178,.55)"; g.lineWidth = 1.5; g.stroke(); g.fillStyle = "#fff"; g.fillText(ds, W - P - dw + 22, 253);
       g.fillStyle = "rgba(255,255,255,.8)"; g.font = F(500, 28); g.fillText("To", P, 210);
-      g.fillStyle = "#fff"; g.font = F(800, 44); g.fillText(k.fit(to, W - 2 * P), P, 260);
+      g.fillStyle = "#fff"; g.font = F(800, 44); g.fillText(k.fit(to, W - 2 * P - dw - 30), P, 260);
     },
+    // an original line-art mandala (rings of petals, dots and leaves), drawn round (cx, cy) in thin rose-gold lines
+    mandala(cx, cy) {
+      const T = Math.PI * 2, col = "rgba(246,206,178,", ln = (a, w) => { g.strokeStyle = col + a + ")"; g.lineWidth = w; };
+      const petal = (ang, r0, r1, wid, bulge = .55) => {   // a pointed petal from radius r0 out to r1
+        const p = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)], m = r0 + (r1 - r0) * bulge;
+        const [bx, by] = p(r0, ang), [tx, ty] = p(r1, ang), [lx, ly] = p(m, ang - wid), [rx, ry] = p(m, ang + wid);
+        g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(lx, ly, tx, ty); g.quadraticCurveTo(rx, ry, bx, by); g.stroke();
+      };
+      const ring = (r) => { g.beginPath(); g.arc(cx, cy, r, 0, T); g.stroke(); };
+      const dots = (r, n, sz) => { for (let i = 0; i < n; i++) { const a = i * T / n; g.beginPath(); g.arc(cx + r * Math.cos(a), cy + r * Math.sin(a), sz, 0, T); g.fill(); } };
+      g.save(); g.fillStyle = col + ".55)";
+      g.beginPath(); g.arc(cx, cy, 9, 0, T); g.fill();
+      ln(.55, 2); ring(26); for (let i = 0; i < 8; i++) { petal(i * T / 8, 8, 52, .5); petal(i * T / 8 + T / 16, 20, 44, .35); }
+      ln(.5, 2); for (let i = 0; i < 12; i++) { petal(i * T / 12 + T / 24, 58, 120, .2); petal(i * T / 12 + T / 24, 70, 108, .1); }
+      dots(132, 60, 2.4);
+      ln(.45, 2); ring(142); for (let i = 0; i < 16; i++) { petal(i * T / 16, 146, 228, .11); petal(i * T / 16, 160, 214, .055); petal(i * T / 16 + T / 32, 150, 192, .05); g.beginPath(); const a = i * T / 16; g.moveTo(cx + 156 * Math.cos(a), cy + 156 * Math.sin(a)); g.lineTo(cx + 214 * Math.cos(a), cy + 214 * Math.sin(a)); g.stroke(); }
+      ln(.4, 1.8); for (let i = 0; i < 32; i++) { const a = i * T / 32 + T / 64; g.beginPath(); g.arc(cx + 238 * Math.cos(a), cy + 238 * Math.sin(a), 13, a + Math.PI * .5, a + Math.PI * 1.5); g.stroke(); }
+      g.fillStyle = col + ".45)"; dots(247, 72, 1.8);
+      ln(.36, 1.8); for (let i = 0; i < 24; i++) { const a = i * T / 24; petal(a, 252, 330, .07, .5); petal(a, 266, 316, .035, .5); petal(a + T / 48, 258, 300, .03, .5); g.beginPath(); g.arc(cx + 342 * Math.cos(a), cy + 342 * Math.sin(a), 6, 0, T); g.stroke(); }
+      g.fillStyle = col + ".4)"; dots(362, 96, 2);
+      ln(.28, 1.6); for (let i = 0; i < 48; i++) petal(i * T / 48 + T / 96, 372, 418, .035, .5);
+      g.restore();
+    },
+    // a card's title strip: tinted band, icon disc, big title, optional chip on the right
+    head(y, title, icon, col, tint, chip) {
+      g.save(); g.beginPath(); g.roundRect(P, y, CW, 96, [28, 28, 0, 0]); g.clip(); g.fillStyle = tint; g.fillRect(P, y, CW, 96); g.restore();
+      g.fillStyle = col; g.beginPath(); g.arc(P + 62, y + 48, 26, 0, 7); g.fill();
+      g.fillStyle = "#fff"; g.font = F(800, 28); g.textAlign = "center"; g.fillText(icon, P + 62, y + 58); g.textAlign = "left";
+      g.fillStyle = col; g.font = F(800, 36); g.fillText(title, P + 104, y + 61);
+      if (chip) { g.font = F(700, 24); const w = g.measureText(chip).width + 32;
+        g.fillStyle = "#fff"; g.beginPath(); g.roundRect(W - P - 32 - w, y + 26, w, 44, 22); g.fill(); g.fillStyle = col; g.fillText(chip, W - P - 32 - w + 16, y + 56); }
+    },
+    // a solid bar for a total
+    bar(y, label, v, c1, c2) { const b2 = g.createLinearGradient(P + 24, 0, W - P - 24, 0); b2.addColorStop(0, c1); b2.addColorStop(1, c2);
+      g.fillStyle = b2; g.beginPath(); g.roundRect(P + 24, y, CW - 48, 92, 22); g.fill();
+      g.fillStyle = "#fff"; g.font = F(800, 32); g.fillText(label, P + 52, y + 59); g.font = F(800, 42); k.num(imgRs(v), W - P - 52, y + 62); },
+    // the big coloured card at the top
+    hero(y, label, icon, sub, amount, c1, c2) { g.save(); g.shadowColor = "rgba(15,31,28,.18)"; g.shadowBlur = 30; g.shadowOffsetY = 10;
+      const hb = g.createLinearGradient(P, y, W - P, y + 240); hb.addColorStop(0, c1); hb.addColorStop(1, c2);
+      g.fillStyle = hb; g.beginPath(); g.roundRect(P, y, CW, 240, 32); g.fill(); g.restore();
+      g.fillStyle = "rgba(255,255,255,.22)"; g.beginPath(); g.arc(P + 74, y + 74, 38, 0, 7); g.fill();
+      g.fillStyle = "#fff"; g.font = F(800, 42); g.textAlign = "center"; g.fillText(icon, P + 74, y + 89); g.textAlign = "left";
+      g.font = F(800, 34); g.fillText(label, P + 132, y + 86);
+      g.fillStyle = "rgba(255,255,255,.88)"; g.font = F(500, 26); g.fillText(sub, P + 40, y + 196);
+      g.fillStyle = "#fff"; g.font = F(800, 96); g.textAlign = "right"; g.fillText(amount, W - P - 40, y + 196); g.textAlign = "left"; },
     footer(y, line1) { g.fillStyle = IMG.INK; g.font = F(600, 30); g.fillText(line1, P, y); g.fillStyle = IMG.MUTED; g.font = F(500, 26); g.fillText("Thank you  ·  Digital Den  ·  Aritra Paul", P, y + 44); },
   };
   return k;
@@ -2204,7 +2252,7 @@ function imgCanvas(H) {
 async function shareImage(c, fileName, title, noteId, done) {
   const blob = await new Promise(r => c.toBlob(r, "image/png"));
   const file = new File([blob], fileName, { type: "image/png" });
-  const tip = " Tip: in WhatsApp tap <b>HD</b> before sending, or it shrinks the picture.";
+  const tip = " For sharp numbers on WhatsApp, set HD once: WhatsApp <b>Settings › Storage and data › Media upload quality › HD quality</b>.";
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title }); note(noteId, "ok", `✔ ${done}${tip}`); return; } catch (e) { if (e.name === "AbortError") return; }
   }
@@ -2226,25 +2274,9 @@ function drawStatement(b, now = today()) {
   const state = Lf > 0 ? "due" : Lf < 0 ? "hold" : "zero";
   const heroLbl = { due: "BALANCE DUE TO YOU", hold: "BALANCE TO RETURN", zero: "ALL SETTLED" }[state], heroCol = { due: TEAL, hold: AMBER, zero: GREEN }[state];
   const heroBg = { due: [TEAL, TEAL2], hold: ["#e65100", "#fb8c00"], zero: ["#1b7f3b", "#43a047"] }[state], heroIcon = { due: "↓", hold: "!", zero: "✓" }[state];
-  let y = 320; g.save(); g.shadowColor = "rgba(15,31,28,.18)"; g.shadowBlur = 30; g.shadowOffsetY = 10;
-  const hb = g.createLinearGradient(P, y, W - P, y + 240); hb.addColorStop(0, heroBg[0]); hb.addColorStop(1, heroBg[1]);
-  g.fillStyle = hb; g.beginPath(); g.roundRect(P, y, CW, 240, 32); g.fill(); g.restore();
-  g.fillStyle = "rgba(255,255,255,.22)"; g.beginPath(); g.arc(P + 74, y + 74, 38, 0, 7); g.fill();
-  g.fillStyle = "#fff"; g.font = F(800, 42); g.textAlign = "center"; g.fillText(heroIcon, P + 74, y + 89); g.textAlign = "left";
-  g.font = F(800, 34); g.fillText(heroLbl, P + 132, y + 86);
-  g.fillStyle = "rgba(255,255,255,.88)"; g.font = F(500, 26); g.fillText(state === "hold" ? "You are holding this for Digital Den" : `As of ${imgDate(now)}`, P + 40, y + 196);
-  g.fillStyle = "#fff"; g.font = F(800, 96); g.textAlign = "right"; g.fillText(imgRs(Math.abs(Lf)), W - P - 40, y + 196); g.textAlign = "left";
-  const head = (y, title, icon, col, tint, count) => {
-    g.save(); g.beginPath(); g.roundRect(P, y, CW, 96, [28, 28, 0, 0]); g.clip(); g.fillStyle = tint; g.fillRect(P, y, CW, 96); g.restore();
-    g.fillStyle = col; g.beginPath(); g.arc(P + 62, y + 48, 26, 0, 7); g.fill();
-    g.fillStyle = "#fff"; g.font = F(800, 28); g.textAlign = "center"; g.fillText(icon, P + 62, y + 58); g.textAlign = "left";
-    g.fillStyle = col; g.font = F(800, 36); g.fillText(title, P + 104, y + 61);
-    if (count !== undefined) { const t = `${count} ${count === 1 ? "entry" : "entries"}`; g.font = F(700, 24); const w = g.measureText(t).width + 32;
-      g.fillStyle = "#fff"; g.beginPath(); g.roundRect(W - P - 32 - w, y + 26, w, 44, 22); g.fill(); g.fillStyle = col; g.fillText(t, W - P - 32 - w + 16, y + 56); }
-  };
-  const bar = (y, label, v, c1, c2) => { const b2 = g.createLinearGradient(P + 24, 0, W - P - 24, 0); b2.addColorStop(0, c1); b2.addColorStop(1, c2);
-    g.fillStyle = b2; g.beginPath(); g.roundRect(P + 24, y, CW - 48, 92, 22); g.fill();
-    g.fillStyle = "#fff"; g.font = F(800, 32); g.fillText(label, P + 52, y + 59); g.font = F(800, 42); K.num(imgRs(v), W - P - 52, y + 62); };
+  let y = 320; K.hero(y, heroLbl, heroIcon, state === "hold" ? "You are holding this for Digital Den" : `As of ${imgDate(now)}`, imgRs(Math.abs(Lf)), heroBg[0], heroBg[1]);
+  const head = (y, title, icon, col, tint, count) => K.head(y, title, icon, col, tint, count === undefined ? "" : `${count} ${count === 1 ? "entry" : "entries"}`);
+  const bar = K.bar;
   // summary
   y += 280; K.card(P, y, CW, sh); head(y, "Summary", "Σ", TEAL, "#e0f2ef");
   let ry = y + 170;
@@ -2296,41 +2328,47 @@ function drawReminder(R) {
   const { W, P, INK, MUTED, LINE, TEAL, RED, GREEN, AMBER } = IMG, right = W - P - 40, signX = right - 330;
   const rows = [...(R.carry ? [[R.carry > 0 ? "" : "−", R.carry > 0 ? `Due from ${R.year - 1}` : `Paid ahead in ${R.year - 1}`, Math.abs(R.carry)]] : []),
                 [R.carry ? "+" : "", `Delivered in ${R.year}`, R.delivered], ["−", `Received in ${R.year}`, R.received]];
-  const ch = 120 + rows.length * 70 + 90;
-  const H = 580 + ch + (R.oldest ? 40 + 296 : 0) + (R.lastPay ? 28 + 120 : 0) + 80 + 44 + 64;
+  const ch = 140 + rows.length * 70 + 80;
+  const H = 600 + ch + (R.oldest ? 40 + 320 : 0) + (R.lastPay ? 40 + 200 : 0) + 80 + 44 + 64;
   const K = imgCanvas(H), { g, F, CW } = K;
   K.page("Payment Reminder", R.dealer, R.today);
-  let y = 320; K.card(P, y, CW, 220);
-  g.fillStyle = MUTED; g.font = F(600, 26); g.fillText("PAYMENT STILL DUE", P + 40, y + 62);
-  g.fillStyle = MUTED; g.font = F(500, 26); g.fillText(`as of ${imgDate(R.today)}`, P + 40, y + 170);
-  g.fillStyle = RED; g.font = F(800, 92); g.textAlign = "right"; g.fillText(imgRs(R.due), W - P - 40, y + 170); g.textAlign = "left";
-  y += 260; K.card(P, y, CW, ch);
-  g.fillStyle = TEAL; g.font = F(700, 30); g.fillText(`Account summary ${R.year}`, P + 40, y + 64);
-  let ry = y + 140;
-  for (const [sg, label, v] of rows) { g.fillStyle = INK; g.font = F(500, 32); g.fillText(label, P + 40, ry);
-    g.fillStyle = sg === "−" ? GREEN : INK; g.font = F(600, 34); g.textAlign = "center"; g.fillText(sg, signX, ry); g.textAlign = "left"; K.num(imgRs(v), right, ry); ry += 70; }
-  g.strokeStyle = LINE; g.lineWidth = 2; g.beginPath(); g.moveTo(P + 40, ry - 38); g.lineTo(right, ry - 38); g.stroke();
-  g.fillStyle = RED; g.font = F(800, 34); g.fillText("Still due", P + 40, ry + 14); g.textAlign = "center"; g.fillText("=", signX, ry + 14); g.textAlign = "left"; K.num(imgRs(R.due), right, ry + 14);
+  let y = 320; K.hero(y, "PAYMENT STILL DUE", "!", `As of ${imgDate(R.today)}`, imgRs(R.due), "#e53935", "#ff7043");
+  y += 280; K.card(P, y, CW, ch); K.head(y, `Account summary ${R.year}`, "Σ", TEAL, "#e0f2ef");
+  let ry = y + 170;
+  for (const [sg, label, v] of rows) { g.fillStyle = sg === "−" ? GREEN : INK; g.font = F(500, 32); g.fillText(label, P + 40, ry);
+    g.font = F(600, 34); g.textAlign = "center"; g.fillText(sg, signX, ry); g.textAlign = "left"; K.num(imgRs(v), right, ry); ry += 70; }
+  // plain result row (the red card at the top already highlights the amount)
+  g.strokeStyle = LINE; g.lineWidth = 2; g.beginPath(); g.moveTo(P + 40, ry - 40); g.lineTo(right, ry - 40); g.stroke(); ry += 8;
+  g.fillStyle = RED; g.font = F(800, 32); g.fillText("Still due", P + 40, ry); g.font = F(800, 34); g.textAlign = "center"; g.fillText("=", signX, ry); g.textAlign = "left"; K.num(imgRs(R.due), right, ry);
   y += ch;
-  if (R.oldest) { y += 40; const oh = 296, AB = "#fff3e0";
-    K.card(P, y, CW, oh, AB);
-    g.save(); g.beginPath(); g.roundRect(P, y, CW, oh, 28); g.clip(); g.fillStyle = AMBER; g.fillRect(P, y, 14, oh); g.restore();
-    g.strokeStyle = "rgba(230,81,0,.35)"; g.lineWidth = 3; g.beginPath(); g.roundRect(P + 1.5, y + 1.5, CW - 3, oh - 3, 27); g.stroke();
-    g.fillStyle = AMBER; g.beginPath(); g.arc(P + 66, y + 58, 24, 0, 7); g.fill();
-    g.fillStyle = "#fff"; g.font = F(800, 30); g.textAlign = "center"; g.fillText("!", P + 66, y + 69); g.textAlign = "left";
-    g.fillStyle = AMBER; g.font = F(700, 26); g.fillText("OLDEST UNPAID DELIVERY", P + 106, y + 67);
-    g.fillStyle = INK; g.font = F(800, 46); g.fillText(imgDate(R.oldest.day), P + 44, y + 140);
-    const pill = R.oldest.days === 0 ? "Due today" : `${R.oldest.days} ${R.oldest.days === 1 ? "day" : "days"} overdue`; g.font = F(800, 28); const pw = g.measureText(pill).width + 36;
-    g.fillStyle = AMBER; g.beginPath(); g.roundRect(P + 44, y + 166, pw, 46, 23); g.fill(); g.fillStyle = "#fff"; g.fillText(pill, P + 62, y + 199);
-    if (R.oldest.item) { g.fillStyle = MUTED; g.font = F(500, 28); g.fillText(K.fit(R.oldest.item, CW - 88), P + 44, y + 260); }
-    g.textAlign = "right"; g.fillStyle = AMBER; g.font = F(600, 24); g.fillText("STILL OPEN", W - P - 40, y + 110);
-    g.font = F(800, 52); g.fillText(imgRs(R.oldest.left), W - P - 40, y + 172); g.textAlign = "left";
+  if (R.oldest) { y += 40; const oh = 320;
+    // the focal card: solid deep orange, the overdue days as the biggest number on it
+    g.save(); g.shadowColor = "rgba(191,54,12,.35)"; g.shadowBlur = 34; g.shadowOffsetY = 12;
+    const og = g.createLinearGradient(P, y, W - P, y + oh); og.addColorStop(0, "#bf360c"); og.addColorStop(1, "#f4511e");
+    g.fillStyle = og; g.beginPath(); g.roundRect(P, y, CW, oh, 32); g.fill(); g.restore();
+    g.fillStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.arc(P + 66, y + 62, 26, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.font = F(800, 30); g.textAlign = "center"; g.fillText("!", P + 66, y + 73); g.textAlign = "left";
+    g.font = F(800, 28); g.fillText("OLDEST UNPAID DELIVERY", P + 108, y + 72);
+    g.font = F(800, 48); g.fillText(imgDate(R.oldest.day), P + 44, y + 160);
+    g.fillStyle = "rgba(255,255,255,.88)"; g.font = F(500, 28); if (R.oldest.item) g.fillText(K.fit(R.oldest.item, CW - 400), P + 44, y + 206);
+    const open = `Still open ${imgRs(R.oldest.left)}`; g.font = F(800, 30); const ow = g.measureText(open).width + 40;
+    g.fillStyle = "#fff"; g.beginPath(); g.roundRect(P + 44, y + 234, ow, 54, 27); g.fill();
+    g.fillStyle = "#bf360c"; g.fillText(open, P + 64, y + 271);
+    // right: the days
+    const cx = W - P - 170;
+    const bt = y + (oh - 190) / 2;   // the days box sits in the vertical middle of the card
+    g.fillStyle = "rgba(255,255,255,.16)"; g.beginPath(); g.roundRect(cx - 130, bt, 260, 190, 28); g.fill();
+    g.fillStyle = "#fff"; g.textAlign = "center";
+    if (R.oldest.days === 0) { g.font = F(800, 56); g.fillText("TODAY", cx, bt + 112); }
+    else { g.font = F(900, 120); g.fillText(String(R.oldest.days), cx, bt + 124);
+      g.font = F(800, 26); g.fillText(R.oldest.days === 1 ? "DAY OVERDUE" : "DAYS OVERDUE", cx, bt + 168); }
+    g.textAlign = "left";
     y += oh; }
-  if (R.lastPay) { y += 28; const lh = 120; K.card(P, y, CW, lh);
-    g.fillStyle = MUTED; g.font = F(700, 24); g.fillText("LAST PAYMENT RECEIVED", P + 40, y + 50);
+  if (R.lastPay) { y += 40; const lh = 200; K.card(P, y, CW, lh);
     const days = Math.max(0, daysBetween(R.lastPay.date, R.today));
-    g.fillStyle = INK; g.font = F(600, 30); g.fillText(`${imgDate(R.lastPay.date)}  ·  ${days === 0 ? "today" : days === 1 ? "1 day ago" : days + " days ago"}`, P + 40, y + 92);
-    g.fillStyle = TEAL; g.font = F(800, 44); K.num(imgRs(R.lastPay.amount), W - P - 40, y + 82); y += lh; }
+    K.head(y, "Last payment received", "₹", "#1b7f3b", "#e3f3e6", days === 0 ? "today" : days === 1 ? "1 day ago" : days + " days ago");
+    g.fillStyle = INK; g.font = F(600, 34); g.fillText(imgDate(R.lastPay.date), P + 40, y + 160);
+    g.fillStyle = GREEN; g.font = F(800, 48); K.num(imgRs(R.lastPay.amount), W - P - 40, y + 164); y += lh; }
   K.footer(y + 80, "Kindly clear the pending amount at the earliest.");
   return K.c;
 }
@@ -2488,7 +2526,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v14.12-2";
+const APP_VERSION = "v14.12-3";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
