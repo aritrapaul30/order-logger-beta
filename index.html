@@ -322,7 +322,7 @@
     <div class="amt" id="dueAmt">₹ –</div>
     <div class="sub" id="dueSub">Press Connect to see the amount.</div>
     <div class="oldest" id="dueOldest" hidden></div>
-    <div class="actions" style="margin-top:12px"><button class="btn small" id="btnRemind">📤 Share reminder</button></div>
+    <div class="actions" style="margin-top:12px"><button class="btn small" id="btnRemind" style="display:inline-flex;align-items:center;gap:7px"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="#fff"><path transform="translate(24 0) scale(-1 1)" d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>Send reminder</button></div>
     <div id="remindNote"></div>
   </div>
   <div id="carryNote" style="max-width:1000px;margin:0 auto"></div>
@@ -2488,7 +2488,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v14.12-1";
+const APP_VERSION = "v14.12-2";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
