@@ -322,6 +322,8 @@
     <div class="amt" id="dueAmt">₹ –</div>
     <div class="sub" id="dueSub">Press Connect to see the amount.</div>
     <div class="oldest" id="dueOldest" hidden></div>
+    <div class="actions" style="margin-top:12px"><button class="btn small" id="btnRemind">📤 Share reminder</button></div>
+    <div id="remindNote"></div>
   </div>
   <div id="carryNote" style="max-width:1000px;margin:0 auto"></div>
   <div class="panel">
@@ -2160,35 +2162,187 @@ function renderPayCheck() {
 }
 
 /* statement image for WhatsApp */
-async function shareStatement(b) {
-  const tx = b.entries.filter(e => e.amt !== null), gv = b.entries.filter(e => e.given !== null);
-  const W = 1080, lineH = 54, H = 420 + (tx.length + gv.length + gv.filter(e => e.note).length) * lineH + 260;
-  const c = document.createElement("canvas"); c.width = W; c.height = H;
-  const g = c.getContext("2d");
-  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
-  g.fillStyle = "#075e54"; g.fillRect(0, 0, W, 170);
-  g.fillStyle = "#fff"; g.font = "800 60px system-ui, sans-serif"; g.fillText("Digital Den", 60, 95);
-  g.font = "500 34px system-ui, sans-serif"; g.fillText(`Statement for ${b.name} · ${fmtDate(today())}`, 60, 145);
-  let y = 240; const line = (l, r, bold, color = "#15201e") => { g.fillStyle = color; g.font = `${bold ? 800 : 500} 36px system-ui, sans-serif`; g.fillText(l, 60, y); const w = g.measureText(r).width; g.fillText(r, W - 60 - w, y); y += lineH; };
-  g.fillStyle = "#128c7e"; g.font = "800 38px system-ui, sans-serif"; g.fillText("Transactions", 60, y); y += lineH;
-  for (const e of tx) line(e.od ? fmtDate(e.od) : "-", inr(e.amt));
-  line("Total", inr(b.owed), true); y += 20;
-  g.fillStyle = "#128c7e"; g.font = "800 38px system-ui, sans-serif"; g.fillText("Given", 60, y); y += lineH;
-  for (const e of gv) {
-    line(String(fmtDate(e.gdate) || "-"), inr(e.given));
-    if (e.note) { y -= 8; g.fillStyle = "#5b6866"; g.font = "italic 500 30px system-ui, sans-serif"; let t = e.note; while (t.length > 4 && g.measureText(t).width > W - 160) t = t.slice(0, -2); g.fillText(t === e.note ? t : t + "…", 90, y); y += lineH; }
-  }
-  line("Total given", inr(b.given), true); y += 30;
-  const zero = Math.round(b.left) === 0;
-  g.fillStyle = zero ? "#e8f5e9" : "#fdecea"; g.fillRect(40, y - 20, W - 80, 130);
-  g.fillStyle = zero ? "#2e7d32" : "#c62828"; g.font = "800 44px system-ui, sans-serif"; g.fillText("Left", 70, y + 60);
-  g.font = "800 64px system-ui, sans-serif"; const lt = inr(b.left); g.fillText(lt, W - 70 - g.measureText(lt).width, y + 68);
-  const blob = await new Promise(r => c.toBlob(r, "image/png"));
-  const file = new File([blob], `${b.name.replace(/\W+/g, "_")}_statement.png`, { type: "image/png" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `Statement for ${b.name}` }); return; } catch (e) { if (e.name === "AbortError") return; } }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  note("clientNote", "ok", `✔ Statement image downloaded for ${esc(b.name)}. Send it on WhatsApp.`);
+/* ======================= shared images (statement, dealer reminder) =======================
+   Drawn at 2x (2160 px wide) so numbers stay sharp. Same look for both: teal header, mint page, white cards. */
+const IMG = { W: 1080, P: 56, INK: "#0f1f1c", MUTED: "#6b7a77", LINE: "#e3e9e7", TEAL: "#0b6e63", TEAL2: "#13a08f", RED: "#c62828", GREEN: "#2e7d32", AMBER: "#e65100" };
+const imgDate = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const imgRs = n => (n < 0 ? "−" : "") + "₹" + Math.round(Math.abs(n)).toLocaleString("en-IN");
+function imgCanvas(H) {
+  const c = document.createElement("canvas"), S = Math.min(2, 30000 / H);   // 2x, unless the image is extremely tall
+  c.width = Math.round(IMG.W * S); c.height = Math.round(H * S);
+  const g = c.getContext("2d"); g.scale(S, S); g.imageSmoothingQuality = "high";
+  const F = (w, sz) => `${w} ${sz}px Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif`;
+  const { W, P } = IMG, CW = W - 2 * P;
+  const k = {
+    g, c, F, CW,
+    // numbers in a column: every digit gets the same width, so ₹ signs and commas line up
+    num(str, xRight, y) { const dw = Math.max(...[..."0123456789"].map(d => g.measureText(d).width)); let x = xRight;
+      for (const ch of [...str].reverse()) { const isD = /\d/.test(ch), w = isD ? dw : g.measureText(ch).width; x -= w; g.fillText(ch, x + (isD ? (dw - g.measureText(ch).width) / 2 : 0), y); } },
+    card(x, y, w, h, fill = "#fff") { g.save(); g.shadowColor = "rgba(15,31,28,.08)"; g.shadowBlur = 24; g.shadowOffsetY = 6; g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, 28); g.fill(); g.restore(); },
+    fit(t, room) { let x = String(t); while (x.length > 4 && g.measureText(x).width > room) x = x.slice(0, -2); return x === String(t) ? x : x + "…"; },
+    page(subtitle, to, date) {
+      const bg = g.createLinearGradient(0, 300, W, H); bg.addColorStop(0, "#e6f4f1"); bg.addColorStop(.55, "#f3f9f8"); bg.addColorStop(1, "#dff0ec");
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const blob = (x, y, r, a) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(19,160,143,${a})`); rg.addColorStop(1, "rgba(19,160,143,0)"); g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+      blob(W - 60, H - 120, 420, .16); blob(40, 760, 320, .10); blob(W * .55, H * .5, 300, .06);
+      g.save(); g.globalAlpha = .07; g.strokeStyle = IMG.TEAL; g.lineWidth = 3; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(W + 40, H + 40, 160 + i * 70, Math.PI, Math.PI * 1.5); g.stroke(); } g.restore();
+      const hg = g.createLinearGradient(0, 0, W, 300); hg.addColorStop(0, IMG.TEAL); hg.addColorStop(1, IMG.TEAL2);
+      g.fillStyle = hg; g.beginPath(); g.roundRect(0, -40, W, 340, 40); g.fill();
+      g.fillStyle = "rgba(255,255,255,.16)"; g.beginPath(); g.roundRect(P, 52, 84, 84, 24); g.fill();
+      g.fillStyle = "#fff"; g.font = F(800, 36); g.textAlign = "center"; g.fillText("DD", P + 42, 108); g.textAlign = "left";
+      g.font = F(800, 46); g.fillText("Digital Den", P + 110, 92);
+      g.fillStyle = "rgba(255,255,255,.85)"; g.font = F(500, 28); g.fillText(subtitle, P + 110, 128);
+      g.font = F(600, 26); const ds = imgDate(date), dw = g.measureText(ds).width + 44;
+      g.fillStyle = "rgba(255,255,255,.18)"; g.beginPath(); g.roundRect(W - P - dw, 68, dw, 52, 26); g.fill(); g.fillStyle = "#fff"; g.fillText(ds, W - P - dw + 22, 103);
+      g.fillStyle = "rgba(255,255,255,.8)"; g.font = F(500, 28); g.fillText("To", P, 210);
+      g.fillStyle = "#fff"; g.font = F(800, 44); g.fillText(k.fit(to, W - 2 * P), P, 260);
+    },
+    footer(y, line1) { g.fillStyle = IMG.INK; g.font = F(600, 30); g.fillText(line1, P, y); g.fillStyle = IMG.MUTED; g.font = F(500, 26); g.fillText("Thank you  ·  Digital Den  ·  Aritra Paul", P, y + 44); },
+  };
+  return k;
 }
+async function shareImage(c, fileName, title, noteId, done) {
+  const blob = await new Promise(r => c.toBlob(r, "image/png"));
+  const file = new File([blob], fileName, { type: "image/png" });
+  const tip = " Tip: in WhatsApp tap <b>HD</b> before sending, or it shrinks the picture.";
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); note(noteId, "ok", `✔ ${done}${tip}`); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  note(noteId, "ok", `✔ Image downloaded (${c.width}×${c.height}). Send it on WhatsApp.${tip}`);
+}
+
+/* client statement, worded from the client's side */
+function drawStatement(b, now = today()) {
+  const { W, P, INK, MUTED, LINE, TEAL, TEAL2, GREEN, AMBER } = IMG, RH = 62;
+  const when = e => e instanceof Date ? e : null, byDate = (x, y) => (x.date ? +x.date : 0) - (y.date ? +y.date : 0);
+  const tx = b.entries.filter(e => e.amt !== null).map(e => ({ date: when(e.od), amt: e.amt })).sort(byDate);
+  const gv = b.entries.filter(e => e.given !== null).map(e => ({ date: when(e.gdate), dateText: e.gdate && !(e.gdate instanceof Date) ? String(e.gdate) : "", amt: e.given, note: e.note })).sort(byDate);
+  const owed = tx.reduce((t, e) => t + e.amt, 0), given = gv.reduce((t, e) => t + e.amt, 0), Lf = Math.round(owed - given);
+  const listH = n => 140 + Math.max(1, n) * RH + 110, sh = 110 + 3 * 70 + 40;
+  const H = 600 + sh + 40 + listH(tx.length) + 40 + listH(gv.length) + 80 + 44 + 64;
+  const K = imgCanvas(H), { g, F, CW } = K, right = W - P - 40, signX = right - 330;
+  K.page("Account Statement", b.name, now);
+  const state = Lf > 0 ? "due" : Lf < 0 ? "hold" : "zero";
+  const heroLbl = { due: "BALANCE DUE TO YOU", hold: "BALANCE TO RETURN", zero: "ALL SETTLED" }[state], heroCol = { due: TEAL, hold: AMBER, zero: GREEN }[state];
+  const heroBg = { due: [TEAL, TEAL2], hold: ["#e65100", "#fb8c00"], zero: ["#1b7f3b", "#43a047"] }[state], heroIcon = { due: "↓", hold: "!", zero: "✓" }[state];
+  let y = 320; g.save(); g.shadowColor = "rgba(15,31,28,.18)"; g.shadowBlur = 30; g.shadowOffsetY = 10;
+  const hb = g.createLinearGradient(P, y, W - P, y + 240); hb.addColorStop(0, heroBg[0]); hb.addColorStop(1, heroBg[1]);
+  g.fillStyle = hb; g.beginPath(); g.roundRect(P, y, CW, 240, 32); g.fill(); g.restore();
+  g.fillStyle = "rgba(255,255,255,.22)"; g.beginPath(); g.arc(P + 74, y + 74, 38, 0, 7); g.fill();
+  g.fillStyle = "#fff"; g.font = F(800, 42); g.textAlign = "center"; g.fillText(heroIcon, P + 74, y + 89); g.textAlign = "left";
+  g.font = F(800, 34); g.fillText(heroLbl, P + 132, y + 86);
+  g.fillStyle = "rgba(255,255,255,.88)"; g.font = F(500, 26); g.fillText(state === "hold" ? "You are holding this for Digital Den" : `As of ${imgDate(now)}`, P + 40, y + 196);
+  g.fillStyle = "#fff"; g.font = F(800, 96); g.textAlign = "right"; g.fillText(imgRs(Math.abs(Lf)), W - P - 40, y + 196); g.textAlign = "left";
+  const head = (y, title, icon, col, tint, count) => {
+    g.save(); g.beginPath(); g.roundRect(P, y, CW, 96, [28, 28, 0, 0]); g.clip(); g.fillStyle = tint; g.fillRect(P, y, CW, 96); g.restore();
+    g.fillStyle = col; g.beginPath(); g.arc(P + 62, y + 48, 26, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.font = F(800, 28); g.textAlign = "center"; g.fillText(icon, P + 62, y + 58); g.textAlign = "left";
+    g.fillStyle = col; g.font = F(800, 36); g.fillText(title, P + 104, y + 61);
+    if (count !== undefined) { const t = `${count} ${count === 1 ? "entry" : "entries"}`; g.font = F(700, 24); const w = g.measureText(t).width + 32;
+      g.fillStyle = "#fff"; g.beginPath(); g.roundRect(W - P - 32 - w, y + 26, w, 44, 22); g.fill(); g.fillStyle = col; g.fillText(t, W - P - 32 - w + 16, y + 56); }
+  };
+  const bar = (y, label, v, c1, c2) => { const b2 = g.createLinearGradient(P + 24, 0, W - P - 24, 0); b2.addColorStop(0, c1); b2.addColorStop(1, c2);
+    g.fillStyle = b2; g.beginPath(); g.roundRect(P + 24, y, CW - 48, 92, 22); g.fill();
+    g.fillStyle = "#fff"; g.font = F(800, 32); g.fillText(label, P + 52, y + 59); g.font = F(800, 42); K.num(imgRs(v), W - P - 52, y + 62); };
+  // summary
+  y += 280; K.card(P, y, CW, sh); head(y, "Summary", "Σ", TEAL, "#e0f2ef");
+  let ry = y + 170;
+  const srow = (sg, label, v, col = INK, bold) => { g.fillStyle = col; g.font = F(bold ? 800 : 500, 32); g.fillText(label, P + 40, ry);
+    g.font = F(bold ? 800 : 600, 34); g.textAlign = "center"; g.fillText(sg, signX, ry); g.textAlign = "left"; K.num(imgRs(v), right, ry); ry += 70; };
+  srow("", `Your transactions (${tx.length})`, owed);
+  srow("−", `Paid to you (${gv.length})`, given, GREEN);
+  g.strokeStyle = LINE; g.lineWidth = 2; g.beginPath(); g.moveTo(P + 40, ry - 40); g.lineTo(right, ry - 40); g.stroke(); ry += 8;
+  srow("=", { due: "Due to you", hold: "To return", zero: "Settled" }[state], Math.abs(Lf), heroCol, true);
+  // lists
+  const list = (title, rows, totalLbl, total, withNotes, st) => {
+    const h = listH(rows.length); K.card(P, y, CW, h); head(y, title, st.icon, st.col, st.tint, rows.length);
+    let ly = y + 160;
+    rows.forEach((r, i) => {
+      if (i % 2 === 0) { g.fillStyle = "#f4f9f8"; g.beginPath(); g.roundRect(P + 24, ly - 42, CW - 48, RH - 6, 14); g.fill(); }
+      g.fillStyle = INK; g.font = F(500, 30); g.fillText(r.date ? imgDate(r.date) : (r.dateText || "–"), P + 40, ly);
+      if (withNotes && r.note) { g.fillStyle = MUTED; g.font = F(500, 26); g.fillText(K.fit(r.note, right - 250 - (P + 300)), P + 300, ly); }
+      g.fillStyle = r.amt < 0 ? AMBER : INK; g.font = F(600, 30); K.num(imgRs(r.amt), right, ly); ly += RH;
+    });
+    if (!rows.length) { g.fillStyle = MUTED; g.font = F(500, 28); g.fillText("None yet", P + 40, ly); ly += RH; }
+    bar(ly - 30, totalLbl, total, st.col, st.col2); y += h;
+  };
+  y += sh + 40; list("Your transactions", tx, "Total transactions", owed, false, { icon: "≡", col: "#0b6e63", col2: "#13a08f", tint: "#e0f2ef" });
+  y += 40; list("Paid to you", gv, "Total paid", given, true, { icon: "₹", col: "#1b7f3b", col2: "#43a047", tint: "#e3f3e6" });
+  K.footer(y + 80, "For any query, just reply to this message.");
+  return K.c;
+}
+async function shareStatement(b) {
+  const c = drawStatement(b);
+  await shareImage(c, `${b.name.replace(/\W+/g, "_")}_statement.png`, `Statement for ${b.name}`, "clientNote", `Statement for ${esc(b.name)} shared.`);
+}
+
+/* dealer payment reminder: this dealer only, never the all-dealers total, profit, commission or your accounts */
+function reminderData(k, now = today()) {
+  const D = L.dealers[k]; if (!D) return null;
+  const year = +(DATA_YEAR || shownYear()), carry = D.carry ? D.carry.owed : 0;
+  const R = { dealer: DEALERS[k].name, year, carry, delivered: D.money.toGet, received: D.money.got + carry, due: D.money.due, today: now };
+  const o = D.oldest;
+  if (o && !o.past && o.day) R.oldest = { day: o.day, days: Math.max(0, daysBetween(o.day, now)), item: o.item || "", left: o.left };
+  else if (o && o.past && DASH.loadedAt && DASH.ledger[k] && DASH.ledger[k].oldestItem) {   // last year's due not cleared yet: the oldest is in an earlier sheet
+    const b = DASH.ledger[k].oldestItem, d = new Date(+b.day.slice(0, 4), +b.day.slice(5, 7) - 1, +b.day.slice(8, 10));
+    R.oldest = { day: d, days: Math.max(0, daysBetween(d, now)), item: b.item || "", left: b.left };
+  }
+  const P2 = (D.payments || []).filter(p => p.date && p.amount > 0).sort((a, b) => b.date - a.date)[0];
+  if (P2) R.lastPay = { date: P2.date, amount: P2.amount };
+  return R;
+}
+function drawReminder(R) {
+  const { W, P, INK, MUTED, LINE, TEAL, RED, GREEN, AMBER } = IMG, right = W - P - 40, signX = right - 330;
+  const rows = [...(R.carry ? [[R.carry > 0 ? "" : "−", R.carry > 0 ? `Due from ${R.year - 1}` : `Paid ahead in ${R.year - 1}`, Math.abs(R.carry)]] : []),
+                [R.carry ? "+" : "", `Delivered in ${R.year}`, R.delivered], ["−", `Received in ${R.year}`, R.received]];
+  const ch = 120 + rows.length * 70 + 90;
+  const H = 580 + ch + (R.oldest ? 40 + 296 : 0) + (R.lastPay ? 28 + 120 : 0) + 80 + 44 + 64;
+  const K = imgCanvas(H), { g, F, CW } = K;
+  K.page("Payment Reminder", R.dealer, R.today);
+  let y = 320; K.card(P, y, CW, 220);
+  g.fillStyle = MUTED; g.font = F(600, 26); g.fillText("PAYMENT STILL DUE", P + 40, y + 62);
+  g.fillStyle = MUTED; g.font = F(500, 26); g.fillText(`as of ${imgDate(R.today)}`, P + 40, y + 170);
+  g.fillStyle = RED; g.font = F(800, 92); g.textAlign = "right"; g.fillText(imgRs(R.due), W - P - 40, y + 170); g.textAlign = "left";
+  y += 260; K.card(P, y, CW, ch);
+  g.fillStyle = TEAL; g.font = F(700, 30); g.fillText(`Account summary ${R.year}`, P + 40, y + 64);
+  let ry = y + 140;
+  for (const [sg, label, v] of rows) { g.fillStyle = INK; g.font = F(500, 32); g.fillText(label, P + 40, ry);
+    g.fillStyle = sg === "−" ? GREEN : INK; g.font = F(600, 34); g.textAlign = "center"; g.fillText(sg, signX, ry); g.textAlign = "left"; K.num(imgRs(v), right, ry); ry += 70; }
+  g.strokeStyle = LINE; g.lineWidth = 2; g.beginPath(); g.moveTo(P + 40, ry - 38); g.lineTo(right, ry - 38); g.stroke();
+  g.fillStyle = RED; g.font = F(800, 34); g.fillText("Still due", P + 40, ry + 14); g.textAlign = "center"; g.fillText("=", signX, ry + 14); g.textAlign = "left"; K.num(imgRs(R.due), right, ry + 14);
+  y += ch;
+  if (R.oldest) { y += 40; const oh = 296, AB = "#fff3e0";
+    K.card(P, y, CW, oh, AB);
+    g.save(); g.beginPath(); g.roundRect(P, y, CW, oh, 28); g.clip(); g.fillStyle = AMBER; g.fillRect(P, y, 14, oh); g.restore();
+    g.strokeStyle = "rgba(230,81,0,.35)"; g.lineWidth = 3; g.beginPath(); g.roundRect(P + 1.5, y + 1.5, CW - 3, oh - 3, 27); g.stroke();
+    g.fillStyle = AMBER; g.beginPath(); g.arc(P + 66, y + 58, 24, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.font = F(800, 30); g.textAlign = "center"; g.fillText("!", P + 66, y + 69); g.textAlign = "left";
+    g.fillStyle = AMBER; g.font = F(700, 26); g.fillText("OLDEST UNPAID DELIVERY", P + 106, y + 67);
+    g.fillStyle = INK; g.font = F(800, 46); g.fillText(imgDate(R.oldest.day), P + 44, y + 140);
+    const pill = R.oldest.days === 0 ? "Due today" : `${R.oldest.days} ${R.oldest.days === 1 ? "day" : "days"} overdue`; g.font = F(800, 28); const pw = g.measureText(pill).width + 36;
+    g.fillStyle = AMBER; g.beginPath(); g.roundRect(P + 44, y + 166, pw, 46, 23); g.fill(); g.fillStyle = "#fff"; g.fillText(pill, P + 62, y + 199);
+    if (R.oldest.item) { g.fillStyle = MUTED; g.font = F(500, 28); g.fillText(K.fit(R.oldest.item, CW - 88), P + 44, y + 260); }
+    g.textAlign = "right"; g.fillStyle = AMBER; g.font = F(600, 24); g.fillText("STILL OPEN", W - P - 40, y + 110);
+    g.font = F(800, 52); g.fillText(imgRs(R.oldest.left), W - P - 40, y + 172); g.textAlign = "left";
+    y += oh; }
+  if (R.lastPay) { y += 28; const lh = 120; K.card(P, y, CW, lh);
+    g.fillStyle = MUTED; g.font = F(700, 24); g.fillText("LAST PAYMENT RECEIVED", P + 40, y + 50);
+    const days = Math.max(0, daysBetween(R.lastPay.date, R.today));
+    g.fillStyle = INK; g.font = F(600, 30); g.fillText(`${imgDate(R.lastPay.date)}  ·  ${days === 0 ? "today" : days === 1 ? "1 day ago" : days + " days ago"}`, P + 40, y + 92);
+    g.fillStyle = TEAL; g.font = F(800, 44); K.num(imgRs(R.lastPay.amount), W - P - 40, y + 82); y += lh; }
+  K.footer(y + 80, "Kindly clear the pending amount at the earliest.");
+  return K.c;
+}
+$("btnRemind").addEventListener("click", async () => {
+  if (!L.dealers || !L.dealers[dealer]) { note("remindNote", "err", "Connect first."); return; }
+  const R = reminderData(dealer);
+  if (!R || R.due <= 1) { note("remindNote", "info", `Nothing is due from ${esc(DEALERS[dealer].name)}, so there's no reminder to send.`); return; }
+  $("btnRemind").disabled = true;
+  try { await shareImage(drawReminder(R), `Payment_Reminder_${R.dealer.replace(/\W+/g, "_")}.png`, `Payment reminder for ${R.dealer}`, "remindNote", `Reminder for ${esc(R.dealer)} shared.`); }
+  catch (e) { note("remindNote", "err", esc(e.message)); }
+  finally { $("btnRemind").disabled = false; }
+});
 
 /* add client block (same layout as the others) */
 $("btnAddClient").addEventListener("click", () => { $("acName").value = ""; $("acNote").innerHTML = ""; $("dlgAddClient").showModal(); });
@@ -2334,7 +2488,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v13.12-6";
+const APP_VERSION = "v14.12-1";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
