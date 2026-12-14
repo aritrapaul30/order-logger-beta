@@ -244,6 +244,88 @@
   .dchg.slower { color:#c62828; background:#fdecea; } .dchg.faster { color:#2e7d32; background:#e8f5e9; }
   .dchart text.dyl { font-size:11.5px; font-weight:800; fill:#075e54; }
   .dlegend i.dash { background:none; border-top:2px dashed #075e54; height:0; width:14px; border-radius:0; vertical-align:3px; }
+  /* ================= modern look (layered on top of the styles above) ================= */
+  :root { --dark:#0b6e63; --mid:#13a08f; --ink:#0f1f1c; --muted:#6b7a77; --line:#e1e8e6; --bg:#eef6f4; --coral1:#e53935; --coral2:#ff7043; }
+  body { background:linear-gradient(160deg, #e6f4f1 0%, #f3f9f8 55%, #dff0ec 100%) fixed; color:var(--ink); font-family:Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing:-.005em; }
+  header { position:relative; background:var(--orn) no-repeat calc(100% + 230px) 50% / 520px 520px, linear-gradient(120deg, #0b6e63, #13a08f); padding:14px 16px 16px; border-radius:0 0 22px 22px; box-shadow:0 8px 24px rgba(11,110,99,.25); z-index:5; }
+  .avatar { border-radius:16px; background:rgba(255,255,255,.18); color:#fff; box-shadow:inset 0 0 0 1px rgba(255,255,255,.25); }
+  .brand { letter-spacing:-.02em; }
+  .seg { background:rgba(6,78,70,.45); backdrop-filter:blur(6px); } .seg button.on { color:#0b6e63; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+  .yearsel, header .hbtn { background:rgba(6,78,70,.45); backdrop-filter:blur(6px); }
+  header .hbtn.primary { background:#fff; color:#0b6e63; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+  nav { position:sticky; top:0; z-index:4; background:rgba(255,255,255,.82); backdrop-filter:blur(10px); padding:10px 10px; gap:6px; margin:0; border-bottom:1px solid rgba(11,110,99,.08); scrollbar-width:none; }
+  nav::-webkit-scrollbar { display:none; }
+  nav button { color:#4d5e5a; border:0; border-radius:999px; padding:8px 14px; display:inline-flex; align-items:center; gap:6px; font-size:14px; transition:background .15s, color .15s; }
+  nav button:hover { background:#e6f4f1; }
+  nav button.active { color:#fff; background:linear-gradient(120deg, #0b6e63, #13a08f); border:0; box-shadow:0 4px 12px rgba(11,110,99,.3); }
+  nav .ti { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .badge { background:#0b6e63; color:#fff; font-weight:800; } nav button.active .badge { background:#fff; color:#0b6e63; }
+  .tab { padding:16px 14px 28px; }
+  .panel { border-radius:22px; box-shadow:0 6px 24px rgba(15,31,28,.07); border:1px solid rgba(11,110,99,.06); padding:18px; }
+  .panel h2 { font-size:18px; letter-spacing:-.01em; color:var(--dark); }
+  .hint { color:var(--muted); }
+  .sect { border-bottom:0; background:#e0f2ef; color:var(--dark); border-radius:10px; padding:7px 12px; }
+  .field label { color:#4d5e5a; }
+  .field input, .field select, textarea.paste { border-radius:12px; border:1.5px solid var(--line); background:#f8fbfa; padding:10px 12px; transition:border-color .15s, box-shadow .15s; }
+  .field input:focus, .field select:focus, textarea.paste:focus { outline:0; border-color:#13a08f; box-shadow:0 0 0 4px rgba(19,160,143,.15); background:#fff; }
+  .btn { border-radius:999px; padding:10px 20px; background:linear-gradient(120deg, #0b6e63, #13a08f); box-shadow:0 4px 12px rgba(11,110,99,.25); transition:transform .1s, box-shadow .15s; }
+  .btn:active { transform:scale(.97); }
+  .btn.ghost { background:#eef3f2; color:#2b3a37; box-shadow:none; }
+  .btn.warn { background:linear-gradient(120deg, #ef6c00, #ffa726); } .btn.decline { background:linear-gradient(120deg, #e53935, #ff7043); }
+  .btn.small { padding:7px 14px; }
+  .note { border-radius:14px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 2px 10px rgba(15,31,28,.04); }
+  .ccard { border-radius:20px; border-top:0; box-shadow:0 6px 24px rgba(15,31,28,.07); position:relative; overflow:hidden; }
+  .ccard::before { content:""; position:absolute; inset:0 0 auto 0; height:5px; background:linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .ccard.zero::before { background:linear-gradient(90deg, #1b7f3b, #43a047); } .ccard.extra::before { background:linear-gradient(90deg, #6d28d9, #a78bfa); }
+  .ccard .left { color:#b45309; } .ccard.zero .left { color:#2e7d32; } .ccard.extra .left { color:#6d28d9; }
+  table.list th { text-transform:uppercase; font-size:11.5px; letter-spacing:.04em; }
+  .incrow, .ofdcard { border-radius:14px; }
+  /* Payment still due: the share picture's look */
+  #tab-pay .duebox { background:#fff; border:0; border-radius:24px; padding:0; overflow:hidden; box-shadow:0 8px 28px rgba(15,31,28,.09); }
+  /* white card, calm accents; red stays on the shared pictures and the overdue button */
+  .duehero { position:relative; padding:18px 20px 16px 24px; border-bottom:1px solid #edf2f1; background:linear-gradient(180deg, #f3faf8, #fff); }
+  .duehero::before { content:""; position:absolute; left:0; top:18px; bottom:16px; width:5px; border-radius:0 5px 5px 0; background:linear-gradient(180deg, #0b6e63, #2bb5a2); }
+  .dh-top { display:flex; align-items:center; gap:10px; }
+  .dh-ic { width:30px; height:30px; flex:none; border-radius:10px; background:#dff1ed; color:#0b6e63; display:grid; place-items:center; font-weight:800; font-size:16px; }
+  #tab-pay .duebox .lbl, #tab-clients .duebox .lbl { color:#0b6e63; font-size:12.5px; letter-spacing:.07em; text-transform:uppercase; font-weight:800; }
+  #tab-pay .duebox .amt, #tab-clients .duebox .amt { color:#13302b; text-align:left; font-size:clamp(34px, 10vw, 46px); letter-spacing:-.01em; line-height:1.1; margin:12px 0 8px; font-weight:800; }
+  .dh-sub { font-size:13.5px; color:#6b7a77; line-height:1.3; }
+  .duesum { padding:12px 20px 4px; }
+  .srow { display:grid; grid-template-columns:1fr 30px 7.6em; align-items:baseline; padding:7px 0; font-size:15.5px; }
+  .srow .sg { text-align:center; font-weight:700; } .srow .sv { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .srow.rcv { color:#2e7d32; }
+  .allbox { display:flex; justify-content:space-between; align-items:baseline; margin:10px 0 6px; padding:11px 14px; border:1.5px solid #cfdcd9; border-radius:14px; font-size:14.5px; color:#4d5e5a; }
+  .allbox b { color:var(--ink); font-size:17px; font-variant-numeric:tabular-nums; }
+  #tab-pay .duebox .sub { padding:0 20px; }
+  .chip { display:inline-block; background:#eef3f2; color:#4d5e5a; border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; }
+  #tab-pay .duebox .oldest { margin:10px 20px 0; padding:12px 14px; border:1px solid #f1e4cf; border-radius:16px; background:#fffaf2; color:#5b4a33; }
+  .otop { display:flex; justify-content:space-between; align-items:center; } .olbl { font-size:12.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+  #tab-pay .duebox .oldest .big { color:#b45309; font-size:22px; font-weight:800; }
+  .odet { font-size:13.5px; margin-top:4px; } #tab-pay .duebox .oldest .it { color:#6b7a77; font-weight:500; }
+  .olbl { color:#b45309; }
+  #tab-pay .duebox .oldest a { color:#0b6e63; font-weight:700; }
+  #tab-pay .duebox .oldest.ok { background:#eef8f0; border-color:#cfe9d5; color:#2e7d32; font-weight:700; }
+  .remindrow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 20px 18px; }
+  #btnRemind.hot { background:linear-gradient(120deg, var(--coral1), var(--coral2)); box-shadow:0 6px 16px rgba(229,57,53,.4); animation:pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { box-shadow:0 6px 16px rgba(229,57,53,.35); } 50% { box-shadow:0 6px 24px rgba(229,57,53,.65); } }
+  .rstat .sent { color:#2e7d32; font-weight:700; font-size:13.5px; } .rstat .ago { color:#b45309; font-weight:700; font-size:13.5px; }
+  #remindNote .note { margin:0 20px 16px; }
+  #tab-clients .duebox { background:#fff; border:0; border-radius:24px; padding:0; overflow:hidden; box-shadow:0 8px 28px rgba(15,31,28,.09); }
+  #tab-clients .duehero { border-bottom:0; }
+  .ctiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(86px, 1fr)); gap:8px; padding:4px 16px 16px; }
+  .ctile { border:1.5px solid #e3ecea; border-radius:14px; padding:9px 10px; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:3px; }
+  .ctile span { display:block; font-size:11px; font-weight:800; letter-spacing:.04em; line-height:1.25; text-transform:uppercase; color:#6b7a77; }
+  .ctile b { display:block; font-size:clamp(14px, 4.2vw, 16px); margin-top:3px; color:#13302b; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ctile.pur b { color:#6d28d9; } .ctile.grn b { color:#2e7d32; }
+  /* light teal-mint cards; hero numbers in a deep teal gradient */
+  #tab-pay .duebox, #tab-clients .duebox { background:linear-gradient(150deg, #c9ece3 0%, #def4ef 50%, #d3ebf5 100%); border:1px solid #b5ded3; box-shadow:0 8px 26px rgba(11,110,99,.12); }
+  .duehero { background:transparent; border-bottom:1px solid rgba(11,110,99,.12); }
+  .dh-ic { background:#fff; box-shadow:0 2px 8px rgba(11,110,99,.15); }
+  #tab-pay .duebox .amt, #tab-clients .duebox .amt { background:linear-gradient(90deg, #45091f, #7f1640 50%, #bf3d68); -webkit-background-clip:text; background-clip:text; color:transparent; width:fit-content; padding-bottom:2px; }
+  .dh-sub { color:#4f6b66; }
+  .allbox, .ctile { background:rgba(255,255,255,.82); border-color:#b9dcd3; }
+  .srow { border-bottom:1px dashed rgba(11,110,99,.14); } .srow:last-child { border-bottom:0; }
 </style>
 </head>
 <body>
@@ -261,15 +343,15 @@
   </div>
 </header>
 <nav>
-  <button data-tab="orders" class="active">Orders <span class="badge" id="incCount">0</span></button>
-  <button data-tab="ofd">Out For Delivery <span class="badge" id="ofdCount">0</span></button>
-  <button data-tab="pay">Dealer Payments</button>
-  <button data-tab="clients">Clients Payments</button>
-  <button data-tab="profit">Profit</button>
-  <button data-tab="dash">Dashboard</button>
-  <button data-tab="track">Tracking Search</button>
-  <button data-tab="last">Last 5 Orders</button>
-  <button data-tab="cards">Card Milestone</button>
+  <button data-tab="orders" class="active"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Orders <span class="badge" id="incCount">0</span></button>
+  <button data-tab="ofd"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h11v9H2zM13 9h4l3 3v3h-7z"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Out For Delivery <span class="badge" id="ofdCount">0</span></button>
+  <button data-tab="pay"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12M6 9h12M6 4c5 0 7 1.5 7 5s-3 5-7 5l8 7"/></svg>Dealer Payments</button>
+  <button data-tab="clients"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.8.2 4.6 1.9 5.3 5"/></svg>Clients Payments</button>
+  <button data-tab="profit"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Profit</button>
+  <button data-tab="dash"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
+  <button data-tab="track"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Tracking Search</button>
+  <button data-tab="last"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Last 5 Orders</button>
+  <button data-tab="cards"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Card Milestone</button>
 </nav>
 
 <!-- ============ ORDERS ============ -->
@@ -318,11 +400,15 @@
 <section class="tab" id="tab-pay">
   <div class="yearbanner"></div>
   <div class="duebox">
-    <div class="lbl" id="dueLbl">Payment still due to you</div>
-    <div class="amt" id="dueAmt">₹ –</div>
-    <div class="sub" id="dueSub">Press Connect to see the amount.</div>
+    <div class="duehero">
+      <div class="dh-top"><span class="dh-ic">₹</span><span class="lbl" id="dueLbl">Payment still due</span></div>
+      <div class="amt" id="dueAmt">₹ –</div>
+      <div class="dh-sub" id="dueAsOf">Press Connect to see the amount.</div>
+    </div>
+    <div class="duesum" id="dueSum"></div>
+    <div class="sub" id="dueSub"></div>
     <div class="oldest" id="dueOldest" hidden></div>
-    <div class="actions" style="margin-top:12px"><button class="btn small" id="btnRemind" style="display:inline-flex;align-items:center;gap:7px"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="#fff"><path transform="translate(24 0) scale(-1 1)" d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>Send reminder</button></div>
+    <div class="remindrow"><button class="btn small" id="btnRemind" style="display:inline-flex;align-items:center;gap:7px"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="#fff"><path transform="translate(24 0) scale(-1 1)" d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>Send reminder</button><span class="rstat" id="remindStatus"></span></div>
     <div id="remindNote"></div>
   </div>
   <div id="carryNote" style="max-width:1000px;margin:0 auto"></div>
@@ -344,10 +430,13 @@
 <!-- ============ CLIENTS ============ -->
 <section class="tab" id="tab-clients">
   <div id="migrateBox"></div>
-  <div class="duebox owe">
-    <div class="lbl">You Still Have To Give Clients</div>
-    <div class="amt" id="clientsLeft">₹ –</div>
-    <div class="sub" id="clientsSub">Press Connect to see the amount.</div>
+  <div class="duebox">
+    <div class="duehero">
+      <div class="dh-top"><span class="dh-ic">₹</span><span class="lbl">You still have to give clients</span></div>
+      <div class="amt" id="clientsLeft">₹ –</div>
+      <div class="dh-sub" id="clientsSub">Press Connect to see the amount.</div>
+    </div>
+    <div class="ctiles" id="clientsTiles"></div>
   </div>
   <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
     <span class="hint" style="margin:0">Amounts are added here automatically when a client's order is marked Delivered.</span>
@@ -1614,11 +1703,16 @@ function clearDealerRow(S, k, r) { for (const col of Object.values(PAYMENT_COLS)
 function renderMoney() {
   const D = L.dealers[dealer]; if (!D) { renderProfit(); return; }   // the Profit tab doesn't follow the top dealer
   const { toGet, got, due, pending } = D.money;
-  $("dueLbl").textContent = `Payment Still Due From ${DEALERS[dealer].name}`;
-  $("dueAmt").textContent = inr(due); $("dueAmt").classList.toggle("neg", due < 0);
-  const all = Object.values(L.dealers).reduce((s, d) => s + d.money.due, 0);
-  $("dueSub").textContent = `Delivered orders ${inr(toGet)} − received ${inr(got)} (after last year's due). All dealers together: ${inr(all)}.` +
-    (pending ? ` Not counted yet: ${inr(pending)} for orders that aren't delivered.` : "");
+  $("dueLbl").textContent = "Payment still due";
+  $("dueAmt").textContent = inr(due);
+  $("dueAsOf").textContent = `${DEALERS[dealer].name} · as of ${imgDate(today())}`;
+  const all = Object.values(L.dealers).reduce((s, d) => s + d.money.due, 0), year = +(DATA_YEAR || shownYear()), carry = D.carry ? D.carry.owed : 0;
+  const row = (sg, label, v, cls = "") => `<div class="srow ${cls}"><span class="sl">${label}</span><span class="sg">${sg}</span><span class="sv">${inr(v)}</span></div>`;
+  $("dueSum").innerHTML = (carry ? row(carry > 0 ? "" : "−", carry > 0 ? `Due from ${year - 1}` : `Paid ahead in ${year - 1}`, Math.abs(carry)) : "") +
+    row(carry ? "+" : "", `Delivered in ${year}`, toGet) + row("−", `Received in ${year}`, got + carry, "rcv") +
+    (Object.keys(L.dealers).length > 1 ? `<div class="allbox"><span>All dealers together</span><b>${inr(all)}</b></div>` : "");
+  $("dueSub").innerHTML = pending ? `<span class="chip">${inr(pending)} not counted yet · orders not delivered</span>` : "";
+  renderRemind();
   renderOldest(D);
   renderCarry(D);
   renderProfit();
@@ -1813,7 +1907,8 @@ function renderOldest(D) {
   const dt = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const ago = n => n <= 0 ? "today" : n === 1 ? "1 day" : `${n} days`;
   box.hidden = false;
-  if (D.money.due <= 1) { box.innerHTML = "Every delivered order is paid for."; return; }
+  box.classList.toggle("ok", D.money.due <= 1);
+  if (D.money.due <= 1) { box.innerHTML = "✓ Every delivered order is paid for."; return; }
   if (!o) { box.hidden = true; return; }
   if (o.past) {
     // Last year's due isn't cleared yet, so the oldest unpaid delivery is in an earlier sheet. The Dashboard data has those.
@@ -1862,8 +1957,8 @@ function renderCarry(D) {
   };
 }
 const oldestHtml = (date, n, item, left, ago) =>
-  `<div>Oldest unpaid delivery: <b>${date}</b> · <span class="it">${esc(item)}</span></div>` +
-  `<div><span class="big">${ago(n)}</span> since that delivery · ${inr(left)} still due on it</div>`;
+  `<div class="otop"><span class="olbl">Oldest unpaid</span><span class="big">${n <= 0 ? "today" : n === 1 ? "1 day" : n + " days"}</span></div>` +
+  `<div class="odet"><b>${date}</b> · ${inr(left)} open · <span class="it">${esc(item)}</span></div>`;
 /* Profit tab: its own Sourav / Rahul / Combined selector. Only the year comes from the top bar. */
 let profitView = lsGet("profitView") || "combined";
 function renderProfit() {
@@ -1970,7 +2065,13 @@ function renderClients() {
   const total = C.reduce((s, b) => s + b.left, 0);
   $("clientsLeft").textContent = inr(C.reduce((s, b) => s + Math.max(0, b.left), 0));
   const adv = C.reduce((s, b) => s + Math.max(0, -b.left), 0);
-  $("clientsSub").textContent = `${C.filter(b => Math.round(b.left) > 0).length} of ${C.length} clients still have money to get.` + (adv ? ` You will get back ${inr(adv)} from clients you gave extra (net ${inr(total)}).` : "");
+  const waiting = C.filter(b => Math.round(b.left) > 0).length, net = Math.round(total);
+  $("clientsSub").textContent = `As of ${imgDate(today())}`;
+  $("clientsTiles").innerHTML = [
+    ["Waiting", `${waiting} of ${C.length}`, ""],
+    adv ? ["Get back", inr(adv), "pur"] : ["Settled", `${C.filter(b => Math.round(b.left) === 0).length} of ${C.length}`, "grn"],
+    adv ? [net < 0 ? "Net to you" : net > 0 ? "Net to give" : "Net", inr(Math.abs(net)), net < 0 ? "grn" : ""] : null
+  ].filter(Boolean).map(([l, v, c]) => `<div class="ctile ${c}"><span>${l}</span><b>${v}</b></div>`).join("");
   $("clientCards").innerHTML = C.map((b, i) => {
     const zero = Math.round(b.left) === 0, extra = Math.round(b.left) < 0;
     const rows = b.entries.map(e => `<tr><td>${fmtDate(e.od)}</td><td class="num">${e.amt !== null ? inr(e.amt) : ""}</td><td class="num">${e.given !== null ? inr(e.given) : ""}</td><td>${esc(fmtDate(e.gdate))}</td><td>${esc(e.note)}</td><td>${e.given !== null || e.gdate || e.note ? `<button class="btn small ghost" data-editgiven="${i}:${e.row}">Edit</button>` : ""}</td></tr>`).join("");
@@ -2162,6 +2263,30 @@ function renderPayCheck() {
 }
 
 /* statement image for WhatsApp */
+// an original line-art mandala (rings of petals, dots and leaves), drawn round (cx, cy) in thin rose-gold lines
+function drawMandala(g, cx, cy) {
+      const T = Math.PI * 2, col = "rgba(246,206,178,", ln = (a, w) => { g.strokeStyle = col + a + ")"; g.lineWidth = w; };
+      const petal = (ang, r0, r1, wid, bulge = .55) => {   // a pointed petal from radius r0 out to r1
+        const p = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)], m = r0 + (r1 - r0) * bulge;
+        const [bx, by] = p(r0, ang), [tx, ty] = p(r1, ang), [lx, ly] = p(m, ang - wid), [rx, ry] = p(m, ang + wid);
+        g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(lx, ly, tx, ty); g.quadraticCurveTo(rx, ry, bx, by); g.stroke();
+      };
+      const ring = (r) => { g.beginPath(); g.arc(cx, cy, r, 0, T); g.stroke(); };
+      const dots = (r, n, sz) => { for (let i = 0; i < n; i++) { const a = i * T / n; g.beginPath(); g.arc(cx + r * Math.cos(a), cy + r * Math.sin(a), sz, 0, T); g.fill(); } };
+      g.save(); g.fillStyle = col + ".55)";
+      g.beginPath(); g.arc(cx, cy, 9, 0, T); g.fill();
+      ln(.55, 2); ring(26); for (let i = 0; i < 8; i++) { petal(i * T / 8, 8, 52, .5); petal(i * T / 8 + T / 16, 20, 44, .35); }
+      ln(.5, 2); for (let i = 0; i < 12; i++) { petal(i * T / 12 + T / 24, 58, 120, .2); petal(i * T / 12 + T / 24, 70, 108, .1); }
+      dots(132, 60, 2.4);
+      ln(.45, 2); ring(142); for (let i = 0; i < 16; i++) { petal(i * T / 16, 146, 228, .11); petal(i * T / 16, 160, 214, .055); petal(i * T / 16 + T / 32, 150, 192, .05); g.beginPath(); const a = i * T / 16; g.moveTo(cx + 156 * Math.cos(a), cy + 156 * Math.sin(a)); g.lineTo(cx + 214 * Math.cos(a), cy + 214 * Math.sin(a)); g.stroke(); }
+      ln(.4, 1.8); for (let i = 0; i < 32; i++) { const a = i * T / 32 + T / 64; g.beginPath(); g.arc(cx + 238 * Math.cos(a), cy + 238 * Math.sin(a), 13, a + Math.PI * .5, a + Math.PI * 1.5); g.stroke(); }
+      g.fillStyle = col + ".45)"; dots(247, 72, 1.8);
+      ln(.36, 1.8); for (let i = 0; i < 24; i++) { const a = i * T / 24; petal(a, 252, 330, .07, .5); petal(a, 266, 316, .035, .5); petal(a + T / 48, 258, 300, .03, .5); g.beginPath(); g.arc(cx + 342 * Math.cos(a), cy + 342 * Math.sin(a), 6, 0, T); g.stroke(); }
+      g.fillStyle = col + ".4)"; dots(362, 96, 2);
+      ln(.28, 1.6); for (let i = 0; i < 48; i++) petal(i * T / 48 + T / 96, 372, 418, .035, .5);
+      g.restore();
+    }
+
 /* ======================= shared images (statement, dealer reminder) =======================
    Drawn at 2x (2160 px wide) so numbers stay sharp. Same look for both: teal header, mint page, white cards. */
 const IMG = { W: 1080, P: 56, INK: "#0f1f1c", MUTED: "#6b7a77", LINE: "#e3e9e7", TEAL: "#0b6e63", TEAL2: "#13a08f", RED: "#c62828", GREEN: "#2e7d32", AMBER: "#e65100" };
@@ -2200,29 +2325,7 @@ function imgCanvas(H) {
       g.fillStyle = "rgba(255,255,255,.8)"; g.font = F(500, 28); g.fillText("To", P, 210);
       g.fillStyle = "#fff"; g.font = F(800, 44); g.fillText(k.fit(to, W - 2 * P - dw - 30), P, 260);
     },
-    // an original line-art mandala (rings of petals, dots and leaves), drawn round (cx, cy) in thin rose-gold lines
-    mandala(cx, cy) {
-      const T = Math.PI * 2, col = "rgba(246,206,178,", ln = (a, w) => { g.strokeStyle = col + a + ")"; g.lineWidth = w; };
-      const petal = (ang, r0, r1, wid, bulge = .55) => {   // a pointed petal from radius r0 out to r1
-        const p = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)], m = r0 + (r1 - r0) * bulge;
-        const [bx, by] = p(r0, ang), [tx, ty] = p(r1, ang), [lx, ly] = p(m, ang - wid), [rx, ry] = p(m, ang + wid);
-        g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(lx, ly, tx, ty); g.quadraticCurveTo(rx, ry, bx, by); g.stroke();
-      };
-      const ring = (r) => { g.beginPath(); g.arc(cx, cy, r, 0, T); g.stroke(); };
-      const dots = (r, n, sz) => { for (let i = 0; i < n; i++) { const a = i * T / n; g.beginPath(); g.arc(cx + r * Math.cos(a), cy + r * Math.sin(a), sz, 0, T); g.fill(); } };
-      g.save(); g.fillStyle = col + ".55)";
-      g.beginPath(); g.arc(cx, cy, 9, 0, T); g.fill();
-      ln(.55, 2); ring(26); for (let i = 0; i < 8; i++) { petal(i * T / 8, 8, 52, .5); petal(i * T / 8 + T / 16, 20, 44, .35); }
-      ln(.5, 2); for (let i = 0; i < 12; i++) { petal(i * T / 12 + T / 24, 58, 120, .2); petal(i * T / 12 + T / 24, 70, 108, .1); }
-      dots(132, 60, 2.4);
-      ln(.45, 2); ring(142); for (let i = 0; i < 16; i++) { petal(i * T / 16, 146, 228, .11); petal(i * T / 16, 160, 214, .055); petal(i * T / 16 + T / 32, 150, 192, .05); g.beginPath(); const a = i * T / 16; g.moveTo(cx + 156 * Math.cos(a), cy + 156 * Math.sin(a)); g.lineTo(cx + 214 * Math.cos(a), cy + 214 * Math.sin(a)); g.stroke(); }
-      ln(.4, 1.8); for (let i = 0; i < 32; i++) { const a = i * T / 32 + T / 64; g.beginPath(); g.arc(cx + 238 * Math.cos(a), cy + 238 * Math.sin(a), 13, a + Math.PI * .5, a + Math.PI * 1.5); g.stroke(); }
-      g.fillStyle = col + ".45)"; dots(247, 72, 1.8);
-      ln(.36, 1.8); for (let i = 0; i < 24; i++) { const a = i * T / 24; petal(a, 252, 330, .07, .5); petal(a, 266, 316, .035, .5); petal(a + T / 48, 258, 300, .03, .5); g.beginPath(); g.arc(cx + 342 * Math.cos(a), cy + 342 * Math.sin(a), 6, 0, T); g.stroke(); }
-      g.fillStyle = col + ".4)"; dots(362, 96, 2);
-      ln(.28, 1.6); for (let i = 0; i < 48; i++) petal(i * T / 48 + T / 96, 372, 418, .035, .5);
-      g.restore();
-    },
+    mandala(cx, cy) { drawMandala(g, cx, cy); },
     // a card's title strip: tinted band, icon disc, big title, optional chip on the right
     head(y, title, icon, col, tint, chip) {
       g.save(); g.beginPath(); g.roundRect(P, y, CW, 96, [28, 28, 0, 0]); g.clip(); g.fillStyle = tint; g.fillRect(P, y, CW, 96); g.restore();
@@ -2249,15 +2352,15 @@ function imgCanvas(H) {
   };
   return k;
 }
-async function shareImage(c, fileName, title, noteId, done) {
+// hands the image to the share menu (or downloads it on a computer); "shared", "downloaded", or null if cancelled
+async function shareImage(c, fileName, title) {
   const blob = await new Promise(r => c.toBlob(r, "image/png"));
   const file = new File([blob], fileName, { type: "image/png" });
-  const tip = " For sharp numbers on WhatsApp, set HD once: WhatsApp <b>Settings › Storage and data › Media upload quality › HD quality</b>.";
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title }); note(noteId, "ok", `✔ ${done}${tip}`); return; } catch (e) { if (e.name === "AbortError") return; }
+    try { await navigator.share({ files: [file], title }); return "shared"; } catch (e) { if (e.name === "AbortError") return null; }
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  note(noteId, "ok", `✔ Image downloaded (${c.width}×${c.height}). Send it on WhatsApp.${tip}`);
+  return "downloaded";
 }
 
 /* client statement, worded from the client's side */
@@ -2306,7 +2409,8 @@ function drawStatement(b, now = today()) {
 }
 async function shareStatement(b) {
   const c = drawStatement(b);
-  await shareImage(c, `${b.name.replace(/\W+/g, "_")}_statement.png`, `Statement for ${b.name}`, "clientNote", `Statement for ${esc(b.name)} shared.`);
+  const how = await shareImage(c, `${b.name.replace(/\W+/g, "_")}_statement.png`, `Statement for ${b.name}`);
+  if (how) note("clientNote", "ok", `✓ Statement ${how === "shared" ? "sent" : "downloaded"} · ${esc(b.name)}`);
 }
 
 /* dealer payment reminder: this dealer only, never the all-dealers total, profit, commission or your accounts */
@@ -2372,12 +2476,26 @@ function drawReminder(R) {
   K.footer(y + 80, "Kindly clear the pending amount at the earliest.");
   return K.c;
 }
+/* "Reminder sent" per dealer, kept on this device: shown for a week, then the button turns bright */
+const remindLog = () => { try { return JSON.parse(lsGet("remind") || "{}"); } catch (e) { return {}; } };
+function renderRemind() {
+  const ts = remindLog()[dealer], btn = $("btnRemind"), st = $("remindStatus"); if (!btn) return;
+  const age = ts ? (Date.now() - ts) / 864e5 : null;
+  btn.classList.toggle("hot", age !== null && age >= 7);
+  if (age === null) st.innerHTML = "";
+  else if (age < 7) { const d = new Date(ts); st.innerHTML = `<span class="sent">✓ Reminder sent · ${imgDate(d)}, ${d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>`; }
+  else { const w = Math.floor(age / 7); st.innerHTML = `<span class="ago">Last reminder sent ${age >= 28 ? (Math.floor(age / 30) <= 1 ? "a month" : Math.floor(age / 30) + " months") : w === 1 ? "a week" : w + " weeks"} ago</span>`; }
+  $("remindNote").innerHTML = "";
+}
 $("btnRemind").addEventListener("click", async () => {
   if (!L.dealers || !L.dealers[dealer]) { note("remindNote", "err", "Connect first."); return; }
   const R = reminderData(dealer);
   if (!R || R.due <= 1) { note("remindNote", "info", `Nothing is due from ${esc(DEALERS[dealer].name)}, so there's no reminder to send.`); return; }
   $("btnRemind").disabled = true;
-  try { await shareImage(drawReminder(R), `Payment_Reminder_${R.dealer.replace(/\W+/g, "_")}.png`, `Payment reminder for ${R.dealer}`, "remindNote", `Reminder for ${esc(R.dealer)} shared.`); }
+  try {
+    const k = dealer, how = await shareImage(drawReminder(R), `Payment_Reminder_${R.dealer.replace(/\W+/g, "_")}.png`, `Payment reminder for ${R.dealer}`);
+    if (how) { const log = remindLog(); log[k] = Date.now(); lsSet("remind", JSON.stringify(log)); renderRemind(); }
+  }
   catch (e) { note("remindNote", "err", esc(e.message)); }
   finally { $("btnRemind").disabled = false; }
 });
@@ -2521,12 +2639,15 @@ $("trackQ").addEventListener("keydown", e => { if (e.key === "Enter") searchTrac
 function renderDealerSeg() {
   $("dealerSeg").innerHTML = Object.entries(DEALERS).map(([k, d]) => `<button data-dealer="${k}" class="${k === dealer ? "on" : ""}">${esc(d.name)}</button>`).join("");
 }
+// the same rose-gold mandala as the shared pictures, behind the top banner
+(() => { try { const c = document.createElement("canvas"); c.width = c.height = 900; drawMandala(c.getContext("2d"), 450, 450);
+  document.querySelector("header").style.setProperty("--orn", `url(${c.toDataURL()})`); } catch (e) {} })();
 $("dealerSeg").addEventListener("click", e => {
   const k = e.target.dataset.dealer; if (!k || k === dealer) return;
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v14.12-3";
+const APP_VERSION = "v14.12-4";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
