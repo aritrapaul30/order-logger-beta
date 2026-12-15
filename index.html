@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6e63">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Digital Den">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -410,15 +415,36 @@
         transition:color .3s, padding .45s var(--spring), font-size .45s var(--spring), transform .4s var(--spring); }
   nav button.active { color:#fff; }
   nav button:active { transform:scale(1.08); }
-  nav .lens { position:absolute; z-index:0; top:6px; left:0; height:36px; width:60px; border-radius:999px; pointer-events:none;
+  nav .lens { will-change:left, width, transform; transform:translateZ(0); -webkit-backface-visibility:hidden; backface-visibility:hidden; position:absolute; z-index:0; top:6px; left:0; height:36px; width:60px; border-radius:999px; pointer-events:none;
         background:linear-gradient(135deg, rgba(30,176,158,.90), rgba(11,110,99,.92));
         box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.55), inset -1px -1px 1px rgba(255,255,255,.2), inset 0 0 12px rgba(255,255,255,.12), 0 4px 14px rgba(11,110,99,.32);
         transition:left .55s var(--spring), width .55s var(--spring), top .45s var(--spring), height .45s var(--spring); }
-  nav.mini { padding:4px; }
-  nav.mini button { padding:5px 11px; font-size:12.5px; }
+  nav { transform-origin:50% 0; transition:transform .45s var(--spring); will-change:transform; }
+  nav.mini { transform:scale(.88); }
   .tab { padding-top:76px; scroll-padding-top:76px; }
-  .tab.active { animation:tabIn .38s var(--spring); }
-  @keyframes tabIn { from { opacity:0; transform:translateY(10px) scale(.99); } to { opacity:1; transform:none; } }
+  html, body { overflow-x:hidden; }
+  .tab.leaving, .tab.peek { display:block !important; position:fixed; z-index:1; pointer-events:none; margin:0; }
+  .tab { touch-action:pan-y pinch-zoom; }
+  /* iOS 26 Safari tints its top strip from a fixed bar touching the top edge (theme-color is ignored there) */
+  #topTint, #botTint { position:fixed; left:0; right:0; z-index:50; pointer-events:none;
+        -webkit-mask-image:linear-gradient(transparent, transparent); mask-image:linear-gradient(transparent, transparent); }   /* invisible, but Safari still samples its colour */
+  header { background-image:linear-gradient(180deg, #0b6e63 0, #0b6e63 calc(env(safe-area-inset-top, 0px) + 4px), rgba(11,110,99,0) calc(env(safe-area-inset-top, 0px) + 34px)), var(--orn, none), linear-gradient(120deg, #0b6e63, #13a08f) !important;
+        background-repeat:no-repeat !important; background-size:100% 100%, 520px 520px, 100% 100% !important; background-position:0 0, calc(100% + 230px) 50%, 0 0 !important; }   /* top edge = exactly Safari's strip colour, so there is no seam */
+  #topTint { top:0; height:calc(env(safe-area-inset-top, 0px) + 12px); background-color:#0b6e63; }
+  #botTint { bottom:0; height:calc(env(safe-area-inset-bottom, 0px) + 12px); background-color:#e6f4f1; }
+  html { background-color:#0b6e63; } body { background-color:#e6f4f1; }
+  nav { display:block !important; overflow:visible !important; padding:0 !important; gap:0 !important; }
+  nav.mini { padding:0 !important; }
+  .navin { position:relative; display:flex; gap:2px; padding:5px 7px 6px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; overscroll-behavior-x:contain;
+        border-radius:30px; -webkit-mask-image:-webkit-radial-gradient(white, black); mask-image:radial-gradient(white, black); }   /* clips the lens to the capsule, also in Safari */
+  .navin::-webkit-scrollbar { display:none; }
+  nav .lens { will-change:auto !important; transform:none; -webkit-backface-visibility:visible; backface-visibility:visible; }
+  nav .lens, .seg .lens { transition:none !important; }   /* moved by placeLens on one clock with the ribbon scroll */
+  @keyframes inFromR { from { transform:translateX(38%); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes inFromL { from { transform:translateX(-38%); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes outToL { to { transform:translateX(-26%); opacity:0; } }
+  @keyframes outToR { to { transform:translateX(26%); opacity:0; } }
+  header { padding-top:max(14px, calc(env(safe-area-inset-top) + 8px)) !important; }
   /* banner controls */
   .seg, .yearsel, header .hbtn, .avatar { border:0 !important; background:rgba(255,255,255,.13) !important;
         -webkit-backdrop-filter:blur(10px) saturate(180%); backdrop-filter:blur(10px) saturate(180%);
@@ -445,7 +471,7 @@
   .btn:active { transform:scale(1.05); }
   .btn.ghost { background:rgba(255,255,255,.55); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:0;
         box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.9), inset -1px -1px 1px rgba(11,110,99,.08), inset 0 0 0 .5px rgba(11,110,99,.12), 0 3px 10px rgba(11,110,99,.08); }
-  @media (prefers-reduced-motion:reduce) { nav .lens, .seg .lens, nav, nav button { transition:none !important; } .tab.active { animation:none; } }
+  @media (prefers-reduced-motion:reduce) { nav .lens, .seg .lens, nav, nav button { transition:none !important; } .tab { animation:none !important; } }
   /* ---- Card Milestones, glass look ---- */
   .ci { width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   details.chold { border:0; border-radius:22px; background:rgba(255,255,255,.62); -webkit-backdrop-filter:blur(14px) saturate(170%); backdrop-filter:blur(14px) saturate(170%);
@@ -494,11 +520,12 @@
   .ccard .chip.bad { color:#9f1239; } .ccard .chip.bad .ci { color:#9f1239; }
   .ccard .cedit { display:inline-flex; align-items:center; gap:5px; }
   .ccard .cedit .ci { width:13px; height:13px; }
-  nav { padding:5px 6px 6px; } nav.mini { padding:3px 4px 4px; }
+  nav { padding:5px 6px 6px; }
   nav .lens { box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.55), inset -1px -1px 1px rgba(255,255,255,.2), inset 0 0 12px rgba(255,255,255,.12), 0 1px 6px rgba(11,110,99,.28) !important; }
 </style>
 </head>
 <body>
+<div id="topTint" aria-hidden="true"></div><div id="botTint" aria-hidden="true"></div>
 <header>
   <div class="who">
     <div class="avatar">DD</div>
@@ -512,6 +539,7 @@
   </div>
 </header>
 <nav>
+ <div class="navin">
   <button data-tab="orders" class="active"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Orders <span class="badge" id="incCount">0</span></button>
   <button data-tab="ofd"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h11v9H2zM13 9h4l3 3v3h-7z"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Out For Delivery <span class="badge" id="ofdCount">0</span></button>
   <button data-tab="pay"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12M6 9h12M6 4c5 0 7 1.5 7 5s-3 5-7 5l8 7"/></svg>Dealer Payments</button>
@@ -521,6 +549,7 @@
   <button data-tab="track"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Tracking Search</button>
   <button data-tab="last"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Last 5 Orders</button>
   <button data-tab="cards"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Card Milestone</button>
+ </div>
 </nav>
 
 <!-- ============ ORDERS ============ -->
@@ -2823,19 +2852,29 @@ function renderDealerSeg() {
   placeLens(seg, seg.querySelector("button.on"));
 }
 /* glass lens that slides and squishes like Apple's Liquid Glass */
-function placeLens(box, btn, instant) {
+function placeLens(box, btn, instant, ms) {
   if (!box || !btn) return;
   let lens = box.querySelector(":scope > .lens");
   if (!lens) { lens = document.createElement("span"); lens.className = "lens"; box.prepend(lens); instant = true; }
   const moved = lens.dataset.at && lens.dataset.at !== (btn.dataset.tab || btn.dataset.dealer);
-  if (instant) lens.style.transition = "none";
-  lens.style.left = btn.offsetLeft + "px"; lens.style.width = btn.offsetWidth + "px";
-  const r = btn.getBoundingClientRect(), br = box.getBoundingClientRect();
-  lens.style.top = (r.top - br.top - box.clientTop) + "px"; lens.style.height = r.height + "px";
+  lens.style.top = btn.offsetTop + "px"; lens.style.height = btn.offsetHeight + "px";   // layout values: unaffected by the bar's shrink scale
   lens.dataset.at = btn.dataset.tab || btn.dataset.dealer;
-  if (instant) { void lens.offsetWidth; lens.style.transition = ""; }
-  else if (moved && lens.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    lens.animate([{ transform: "scale(1,1)" }, { transform: "scale(1.14,.84)", offset: .35 }, { transform: "scale(.97,1.04)", offset: .7 }, { transform: "scale(1,1)" }], { duration: 560, easing: "ease-out" });
+  // lens slide and ribbon scroll run on ONE clock, so the lens keeps its gap from the capsule edge the whole way
+  const strip = box.classList.contains("navin"), toL = btn.offsetLeft, toW = btn.offsetWidth, toS = strip ? navTarget(box, btn) : box.scrollLeft;
+  cancelAnimationFrame(lens._raf);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (instant || reduce) { lens.style.left = toL + "px"; lens.style.width = toW + "px"; if (strip && !instant) box.scrollLeft = toS; return; }
+  const fL = parseFloat(lens.style.left), fW = parseFloat(lens.style.width), fS = box.scrollLeft, dur = ms || 420, t0 = performance.now();
+  const from = { l: isNaN(fL) ? toL : fL, w: isNaN(fW) ? toW : fW };
+  const step = now => {
+    const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);     // ease-out, no overshoot (frame time can be a little before t0)
+    lens.style.left = (from.l + (toL - from.l) * e) + "px"; lens.style.width = (from.w + (toW - from.w) * e) + "px";
+    if (strip) box.scrollLeft = fS + (toS - fS) * e;
+    if (k < 1) lens._raf = requestAnimationFrame(step);
+  };
+  lens._raf = requestAnimationFrame(step);
+  if (moved && lens.animate && !window.__tabNoAnim)   // gentle liquid squish (mostly vertical, so it never reaches the capsule edge); none after a swipe
+    lens.animate([{ transform: "scale(1,1)" }, { transform: "scale(1.03,.86)", offset: .35 }, { transform: "scale(.99,1.04)", offset: .7 }, { transform: "scale(1,1)" }], { duration: 520, easing: "ease-out" });
 }
 // the same rose-gold mandala as the shared pictures, behind the top banner
 (() => { try { const c = document.createElement("canvas"); c.width = c.height = 900; drawMandala(c.getContext("2d"), 450, 450);
@@ -2845,15 +2884,22 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v14.12-9";
+const APP_VERSION = "v14.12-14";
+/* scroll the tab ribbon so a tab is fully visible with a clear gap on both sides (it should look like it floats) */
+const NAV_GAP = 12;
+function navTarget(strip, b) {
+  const max = strip.scrollWidth - strip.clientWidth, cur = strip.scrollLeft;
+  let t = cur;
+  if (b.offsetLeft - NAV_GAP < cur) t = b.offsetLeft - NAV_GAP;
+  else if (b.offsetLeft + b.offsetWidth + NAV_GAP > cur + strip.clientWidth) t = b.offsetLeft + b.offsetWidth + NAV_GAP - strip.clientWidth;
+  return Math.max(0, Math.min(max, t));
+}
+function showNavBtn(b, smooth = true) { const strip = b.closest(".navin"); if (strip) strip.scrollTo({ left: navTarget(strip, b), behavior: smooth ? "smooth" : "auto" }); }
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
   if (!next) return;
   next.click();
-  next.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  const tab = document.querySelector(".tab.active");
-  if (tab) { tab.style.animation = "none"; void tab.offsetWidth; tab.style.animation = `slide${dir > 0 ? "L" : "R"} .22s ease-out`; }
 }
 (() => {
   let x0 = null, y0 = null, x1 = 0, y1 = 0, t0 = 0;
@@ -2862,21 +2908,74 @@ function goTab(dir) {
     const f = el.closest("input, select"); if (f && f === document.activeElement) return true;        // typing in this box
     const sc = el.closest(".scroll, details"); return !!(sc && sc.scrollWidth > sc.clientWidth + 4);   // table that scrolls sideways
   };
-  const finish = () => {
-    if (x0 === null) return;
-    const dx = x1 - x0, dy = y1 - y0, dt = Date.now() - t0;
-    x0 = null;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.2 || dt > 900) return;
-    goTab(dx < 0 ? 1 : -1);
+  /* free-flowing swipe: the page follows the thumb, the next tab peeks in beside it,
+     and on release it either completes or springs back */
+  const EASE = "cubic-bezier(.25,.9,.35,1)";
+  let drag = null;   // { cur, nb, nbBtn, curBtn, dir, W, lock }
+  const navEl = document.querySelector("nav .navin"), lens = () => navEl.querySelector(":scope > .lens");
+  const reset = d => {
+    for (const el of [d.cur, d.nb]) if (el) { el.style.transition = ""; el.style.transform = ""; }
+    if (d.nb) { d.nb.classList.remove("peek"); ["top", "left", "width", "height"].forEach(k => d.nb.style[k] = ""); }
+    const l = lens(); if (l) l.style.transition = "";
   };
+  const begin = dir => {
+    const btns = [...navEl.querySelectorAll("button")], i = btns.findIndex(b => b.classList.contains("active"));
+    const cur = document.querySelector(".tab.active"), r = cur.getBoundingClientRect(), nbBtn = btns[i + dir] || null;
+    const d = { cur, dir, W: r.width, curBtn: btns[i], nbBtn, nb: nbBtn ? $("tab-" + nbBtn.dataset.tab) : null, s0: navEl.scrollLeft, s1: navEl.scrollLeft };
+    if (nbBtn) {   // ribbon scroll that shows the whole neighbouring tab (and keeps the current one in view where possible)
+      d.s1 = navTarget(navEl, nbBtn);
+    }
+    if (d.nb) { d.nb.classList.add("peek"); Object.assign(d.nb.style, { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px", transition: "none" }); }
+    cur.style.transition = "none"; cur.style.animation = "none";
+    const l = lens(); if (l) cancelAnimationFrame(l._raf);
+    return d;
+  };
+  const paint = (d, dx) => {
+    const x = d.nb ? dx : dx * 0.28;                                  // rubber band at the first and last tab
+    d.cur.style.transform = `translate3d(${x}px,0,0)`;
+    if (d.nb) d.nb.style.transform = `translate3d(${x + (d.dir > 0 ? d.W : -d.W)}px,0,0)`;
+    const l = lens();                                                 // the glass lens slides along with the thumb
+    if (d.nb) navEl.scrollLeft = d.s0 + (d.s1 - d.s0) * Math.min(1, Math.abs(dx) / d.W);
+    if (l && d.nb) { const p = Math.min(1, Math.abs(dx) / d.W), a = d.curBtn, b = d.nbBtn;
+      l.style.left = (a.offsetLeft + (b.offsetLeft - a.offsetLeft) * p) + "px"; l.style.width = (a.offsetWidth + (b.offsetWidth - a.offsetWidth) * p) + "px"; }
+  };
+  const release = (d, dx, v) => {
+    const done = d.nb && (Math.abs(dx) > d.W * 0.25 || (Math.abs(v) > 0.3 && Math.sign(v) === Math.sign(dx)));
+    const rest = done ? d.W - Math.abs(dx) : Math.abs(dx), ms = Math.round(Math.max(140, Math.min(260, rest / Math.max(Math.abs(v), 1.6))));
+    const t = `transform ${ms}ms ${EASE}`;
+    d.cur.style.transition = t; if (d.nb) d.nb.style.transition = t;
+    const l = lens();
+    if (done) {
+      d.cur.style.transform = `translate3d(${d.dir > 0 ? -d.W : d.W}px,0,0)`; d.nb.style.transform = "translate3d(0,0,0)";
+      window.__tabNoAnim = true; placeLens(navEl, d.nbBtn, false, ms); window.__tabNoAnim = false;
+      setTimeout(() => { reset(d); window.__tabNoAnim = true; d.nbBtn.click(); window.__tabNoAnim = false; }, ms + 15);
+    } else {
+      d.cur.style.transform = "translate3d(0,0,0)"; if (d.nb) d.nb.style.transform = `translate3d(${d.dir > 0 ? d.W : -d.W}px,0,0)`;
+      window.__tabNoAnim = true; placeLens(navEl, d.curBtn, false, ms); window.__tabNoAnim = false;
+      setTimeout(() => reset(d), ms + 15);
+    }
+  };
+  let lastX = 0, lastT = 0, vel = 0, mode = null;   // mode: null until the first 10 px decide, then "x" or "y"
   document.addEventListener("touchstart", e => {
     const zoomed = window.visualViewport && visualViewport.scale > 1.05;   // zoomed in: one finger pans, no tab change
-    if (e.touches.length !== 1 || zoomed || (e.target.closest && skip(e.target))) { x0 = null; return; }
-    x0 = x1 = e.touches[0].clientX; y0 = y1 = e.touches[0].clientY; t0 = Date.now();
+    if (drag || e.touches.length !== 1 || zoomed || (e.target.closest && (skip(e.target) || !e.target.closest(".tab")))) { x0 = null; return; }
+    x0 = x1 = lastX = e.touches[0].clientX; y0 = y1 = e.touches[0].clientY; t0 = lastT = Date.now(); vel = 0; mode = null;
   }, { passive: true });
-  document.addEventListener("touchmove", e => { if (e.touches.length > 1) { x0 = null; return; } if (x0 !== null && e.touches.length === 1) { x1 = e.touches[0].clientX; y1 = e.touches[0].clientY; } }, { passive: true });
-  document.addEventListener("touchend", e => { if (x0 !== null && e.changedTouches[0]) { x1 = e.changedTouches[0].clientX; y1 = e.changedTouches[0].clientY; } finish(); }, { passive: true });
-  document.addEventListener("touchcancel", finish, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (x0 === null) return;
+    if (e.touches.length > 1) { if (drag) { release(drag, 0, 0); drag = null; } x0 = null; return; }
+    x1 = e.touches[0].clientX; y1 = e.touches[0].clientY;
+    const dx = x1 - x0, dy = y1 - y0;
+    if (!mode) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; mode = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y"; if (mode === "y") { x0 = null; return; } }
+    if (e.cancelable) e.preventDefault();                               // we own this gesture now: no vertical scroll
+    const now = Date.now(); vel = (x1 - lastX) / Math.max(1, now - lastT) * 0.6 + vel * 0.4; lastX = x1; lastT = now;
+    const dir = dx < 0 ? 1 : -1;
+    if (!drag || drag.dir !== dir) { if (drag) reset(drag); drag = begin(dir); }
+    paint(drag, dx);
+  }, { passive: false });
+  const end = () => { if (drag) { release(drag, x1 - x0, vel); drag = null; } x0 = null; mode = null; };
+  document.addEventListener("touchend", e => { if (x0 !== null && e.changedTouches[0]) { x1 = e.changedTouches[0].clientX; } end(); }, { passive: true });
+  document.addEventListener("touchcancel", () => { if (drag) { release(drag, 0, 0); drag = null; } x0 = null; mode = null; }, { passive: true });
   // two-finger sideways swipe on a laptop trackpad
   let acc = 0, lock = 0;
   document.addEventListener("wheel", e => {
@@ -3081,23 +3180,36 @@ function renderLastOrders() {
         .filter(([, v]) => v).map(([l, v]) => `<div class="lo-f"><span>${l}</span><b>${esc(v)}</b></div>`).join("")}</div></div>`).join("")
     : `<div class="empty">No orders with a delivery date yet.</div>`;
 }
+let tabAnim = 0;
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+  const btns = [...document.querySelectorAll("nav button")], from = btns.findIndex(x => x.classList.contains("active")), to = btns.indexOf(b);
+  const prev = document.querySelector(".tab.active"), next = $("tab-" + b.dataset.tab);
+  btns.forEach(x => x.classList.toggle("active", x === b));
+  if (prev && next && prev !== next && from >= 0 && !window.__tabNoAnim && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const dir = to > from ? 1 : -1, r = prev.getBoundingClientRect(), st = prev.scrollTop;
+    document.querySelectorAll(".tab.leaving").forEach(t => { t.classList.remove("leaving"); t.removeAttribute("style"); });
+    prev.classList.add("leaving"); Object.assign(prev.style, { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px", animation: `${dir > 0 ? "outToL" : "outToR"} .36s cubic-bezier(.22,1,.36,1) both` });
+    prev.scrollTop = st;
+    clearTimeout(tabAnim); tabAnim = setTimeout(() => { prev.classList.remove("leaving"); prev.removeAttribute("style"); }, 380);
+    next.style.animation = "none"; void next.offsetWidth; next.style.animation = `${dir > 0 ? "inFromR" : "inFromL"} .38s cubic-bezier(.22,1,.36,1) both`;
+  }
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + b.dataset.tab));
-  placeLens(document.querySelector("nav"), b);
-  b.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+  document.querySelector("nav").classList.remove("mini");
+  placeLens(document.querySelector("nav .navin"), b);   // also scrolls the ribbon, in step with the lens
 }));
 /* the glass tab bar shrinks while scrolling down and grows back when scrolling up */
 (() => {
-  const nav = document.querySelector("nav"); let last = 0, raf = 0;
-  const follow = () => { const end = performance.now() + 520; const step = () => { placeLens(nav, nav.querySelector("button.active"), true); if (performance.now() < end) raf = requestAnimationFrame(step); }; cancelAnimationFrame(raf); step(); };
+  const nav = document.querySelector("nav"); let acc = 0;
+
   document.querySelectorAll(".tab").forEach(t => t.addEventListener("scroll", () => {
-    const y = t.scrollTop, mini = nav.classList.contains("mini");
-    if (y > 60 && y > last + 4 && !mini) { nav.classList.add("mini"); follow(); }
-    else if ((y < last - 4 || y < 20) && mini) { nav.classList.remove("mini"); follow(); }
-    last = y;
+    if (!t.classList.contains("active")) return;
+    const y = t.scrollTop, d = y - (t._lastY || 0); t._lastY = y;
+    acc = (Math.sign(d) === Math.sign(acc) ? acc : 0) + d;                    // distance moved in one direction
+    if (y < 24) nav.classList.remove("mini");
+    else if (acc > 28 && y > 60) nav.classList.add("mini");
+    else if (acc < -28) nav.classList.remove("mini");
   }, { passive: true }));
-  const init = () => { placeLens(nav, nav.querySelector("button.active"), true); placeLens($("dealerSeg"), $("dealerSeg").querySelector("button.on"), true); };
+  const init = () => { placeLens(nav.querySelector(".navin"), nav.querySelector("button.active"), true); placeLens($("dealerSeg"), $("dealerSeg").querySelector("button.on"), true); };
   addEventListener("resize", init); addEventListener("load", init); if (document.fonts) document.fonts.ready.then(init); setTimeout(init, 50);
 })();
 
@@ -3150,7 +3262,7 @@ async function startYear(to) {
   } catch (e) { alert(e.message); btn.textContent = was; }
   finally { btn.disabled = false; }
 }
-function setStatus() { $("fileStatus").textContent = `Connected · ${shownYear()} · ${Object.keys(DEALERS).map(k => DEALERS[k].name).join(", ")} + Payment Details`; }
+function setStatus() { $("fileStatus").textContent = `Connected · ${shownYear()}`; }
 
 /* ======================= connect + shortcuts dialogs ======================= */
 $("btnConnect").addEventListener("click", () => { $("gUrl").value = remote ? remote.url : ""; $("gKey").value = remote ? remote.key : ""; $("gNote").innerHTML = ""; $("dlgConnect").showModal(); });
