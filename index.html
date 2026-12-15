@@ -169,7 +169,7 @@
   .csugg li { margin:4px 0; font-size:13.5px; color:#3b2a14; line-height:1.4; }
   .csugg li b { color:#15201e; }
   .csugg .why { color:#8a6d3b; }
-  .csuggs { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:12px; margin:0 0 12px; }
+  .csuggs { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap:12px; margin:0 0 12px; }
   .csuggs .csugg { margin:0; }
   .csugg .sub { font-size:12px; color:#8a6d3b; margin:-4px 0 8px; }
   .csugg .none { font-size:13.5px; color:#3b2a14; }
@@ -326,6 +326,176 @@
   .dh-sub { color:#4f6b66; }
   .allbox, .ctile { background:rgba(255,255,255,.82); border-color:#b9dcd3; }
   .srow { border-bottom:1px dashed rgba(11,110,99,.14); } .srow:last-child { border-bottom:0; }
+  /* v14.12-5 */
+  .field input, .field select { height:46px; box-sizing:border-box; width:100%; min-width:0; }
+  .field input[type=date] { -webkit-appearance:none; appearance:none; display:block; text-align:left; line-height:normal; }
+  .field input[type=date]::-webkit-date-and-time-value { text-align:left; margin:0; }
+  .field input[type=date]::-webkit-datetime-edit { padding:0; }
+  textarea.paste { font-family:inherit; min-height:178px; }
+  textarea.paste::placeholder { font-size:12.5px; line-height:1.5; color:#8a9a97; }
+  @media (max-width:700px) { textarea.paste::placeholder { font-size:12px !important; } }
+  .ptab .short { display:none; }
+  @media (max-width:420px) { .ptab th, .ptab td { padding:8px 3px !important; font-size:12.5px !important; } .ptab th { font-size:10.5px !important; } .ptab td b { font-weight:700; } }
+  @media (max-width:700px) {
+    .ptab .full { display:none; } .ptab .short { display:inline; } .ptab td .short { display:inline-block; }
+    .ptab th, .ptab td { padding:9px 5px; font-size:13.5px; white-space:nowrap; }
+    .ptab th { font-size:11.5px; }
+    details.chold > summary { display:grid; grid-template-columns:1fr auto; align-items:center; row-gap:3px; }
+    details.chold > summary h3 { grid-column:1; grid-row:1; }
+    details.chold > summary .csum { grid-column:1 / -1; grid-row:2; }
+    details.chold > summary::after { grid-column:2; grid-row:1; margin-left:0; }
+  }
+  /* last 5 orders */
+  .lo { position:relative; margin:12px 0; border-radius:20px; padding:16px 16px 14px; background:linear-gradient(150deg, #ffffff, #f2f8f6); border:1px solid #dcebe7; box-shadow:0 6px 18px rgba(15,31,28,.07); }
+  .lo.latest { background:linear-gradient(150deg, #d9efe9 0%, #e9f6f3 50%, #dcecf6 100%); border-color:#b5ded3; box-shadow:0 8px 24px rgba(11,110,99,.14); }
+  .lo-head { display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; }
+  .lo-head > div:first-child { flex:1; min-width:0; }
+  .lo-date { font-size:18px; font-weight:800; color:#0b6e63; }
+  .lo-row { font-size:12.5px; color:#6b7a77; margin-top:2px; }
+  .lo-tag { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#fff; background:linear-gradient(120deg, #0b6e63, #13a08f); border-radius:999px; padding:4px 10px; align-self:center; }
+  .lo-amt { font-size:18px; font-weight:800; color:#13302b; font-variant-numeric:tabular-nums; align-self:center; }
+  .lo-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .lo-f { background:rgba(255,255,255,.8); border:1px solid #e2eeeb; border-radius:12px; padding:8px 10px; min-width:0; }
+  .lo-f span { display:block; font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#7a8a87; }
+  .lo-f b { display:block; font-size:14px; color:#13302b; margin-top:2px; overflow-wrap:anywhere; }
+  /* card suggestions */
+  .csugg { background:#fff; border:1px solid #dcebe7; border-radius:20px; padding:14px 14px 10px; box-shadow:0 6px 18px rgba(15,31,28,.07); position:relative; overflow:hidden; }
+  .csugg::before { content:""; position:absolute; left:0; right:0; top:0; height:4px; background:linear-gradient(90deg, #0b6e63, #2bb5a2); }
+  .csugg.rupay::before { background:linear-gradient(90deg, #3730a3, #6d6ee8); }
+  .cs-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .cs-ic { width:36px; height:36px; flex:none; border-radius:12px; display:grid; place-items:center; background:#dff1ed; }
+  .cs-ic svg { width:20px; height:20px; fill:none; stroke:#0b6e63; stroke-width:1.8; }
+  .csugg.rupay .cs-ic { background:#e6e7fb; } .csugg.rupay .cs-ic svg { stroke:#3730a3; }
+  .csugg h4 { margin:0; font-size:15.5px; color:#13302b; }
+  .csugg .sub { font-size:11.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#0b6e63; margin:2px 0 0; }
+  .csugg.rupay .sub { color:#3730a3; }
+  .csugg ol { list-style:none; margin:0; padding:0; }
+  .csugg li { display:flex; gap:10px; padding:10px 0; border-top:1px dashed #e2eeeb; margin:0; }
+  .cs-n { width:24px; height:24px; flex:none; border-radius:50%; display:grid; place-items:center; font-size:12.5px; font-weight:800; color:#fff; background:linear-gradient(135deg, #0b6e63, #13a08f); }
+  .csugg.rupay .cs-n { background:linear-gradient(135deg, #3730a3, #6d6ee8); }
+  .cs-body { flex:1; min-width:0; }
+  .cs-top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .cs-top b { font-size:14px; color:#13302b; }
+  .cs-need { font-weight:800; font-size:14.5px; color:#13302b; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .cs-meta { font-size:12.5px; color:#6b7a77; margin-top:2px; }
+  .cs-tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .cs-tag { font-size:11.5px; font-weight:700; border-radius:999px; padding:3px 9px; }
+  .cs-tag.warn { background:#fff4e0; color:#b45309; } .cs-tag.ok { background:#e6f5ea; color:#2e7d32; }
+  .csugg .none { font-size:13.5px; color:#4d5e5a; padding:4px 0 6px; }
+  .ccard .cedit { position:static; margin-left:auto; font-size:12.5px; font-weight:700; color:#0b6e63; background:#e3f2ee; border:0; border-radius:999px; padding:5px 14px; text-decoration:none; cursor:pointer; }
+  /* v14.12-6 */
+  .ihead { margin-bottom:14px; }
+  table.list th.num { text-align:right; }
+  .ptab .yr { display:block; font-size:11px; color:#7a8a87; line-height:1.1; }
+  .kpi { background:linear-gradient(150deg, #d6eee8 0%, #e8f6f2 55%, #d9ebf5 100%); border:1px solid #b9dcd3; box-shadow:0 4px 14px rgba(11,110,99,.10); }
+  .csugg { background:linear-gradient(155deg, #dcf1ec 0%, #eef9f6 55%, #e1f0f6 100%); border-color:#bfe0d7; }
+  .csugg.rupay { background:linear-gradient(155deg, #e3e4fa 0%, #f1f1fd 55%, #e2ebf9 100%); border-color:#cfd2f3; }
+  .csugg li { border-top-color:rgba(11,110,99,.16); }
+  .csugg.rupay li { border-top-color:rgba(55,48,163,.16); }
+  .csugg.rupay .cs-ic { background:#fff; } .csugg .cs-ic { background:#fff; box-shadow:0 2px 8px rgba(11,110,99,.12); }
+  .cs-tag.warn { background:#fff1da; } .cs-tag.ok { background:#dcf1e2; }
+  /* v14.12-7 */
+  .kpi.mid { display:flex; flex-direction:column; justify-content:center; }
+  .kpi.wide { grid-column:1 / -1; }
+  .kpi .val.big { font-size:clamp(30px, 8.5vw, 38px); line-height:1.15; background:linear-gradient(90deg, #0d2b6b, #0277bd 55%, #00b8d4); -webkit-background-clip:text; background-clip:text; color:transparent; width:fit-content; }
+  .ptab td .short { white-space:nowrap; }
+  /* ---- liquid glass (Apple style: clear fill, bright rims, spring motion) ---- */
+  :root { --spring:cubic-bezier(.34,1.45,.5,1); --rim:inset 1.5px 1.5px 1px rgba(255,255,255,.85), inset -1px -1px 1px rgba(255,255,255,.4), inset 0 0 0 .5px rgba(255,255,255,.45); }
+  nav { top:8px; margin:10px 10px -62px; padding:6px; border-radius:30px; gap:2px; border:0;
+        background:rgba(255,255,255,.42);
+        -webkit-backdrop-filter:blur(18px) saturate(190%) brightness(1.05); backdrop-filter:blur(18px) saturate(190%) brightness(1.05);
+        box-shadow:var(--rim), 0 10px 30px rgba(11,110,99,.16), 0 1px 3px rgba(11,110,99,.08);
+        transition:padding .45s var(--spring), border-radius .45s var(--spring); }
+  nav button { position:relative; z-index:1; color:#2f4b45; background:transparent !important; box-shadow:none !important;
+        transition:color .3s, padding .45s var(--spring), font-size .45s var(--spring), transform .4s var(--spring); }
+  nav button.active { color:#fff; }
+  nav button:active { transform:scale(1.08); }
+  nav .lens { position:absolute; z-index:0; top:6px; left:0; height:36px; width:60px; border-radius:999px; pointer-events:none;
+        background:linear-gradient(135deg, rgba(30,176,158,.90), rgba(11,110,99,.92));
+        box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.55), inset -1px -1px 1px rgba(255,255,255,.2), inset 0 0 12px rgba(255,255,255,.12), 0 4px 14px rgba(11,110,99,.32);
+        transition:left .55s var(--spring), width .55s var(--spring), top .45s var(--spring), height .45s var(--spring); }
+  nav.mini { padding:4px; }
+  nav.mini button { padding:5px 11px; font-size:12.5px; }
+  .tab { padding-top:76px; scroll-padding-top:76px; }
+  .tab.active { animation:tabIn .38s var(--spring); }
+  @keyframes tabIn { from { opacity:0; transform:translateY(10px) scale(.99); } to { opacity:1; transform:none; } }
+  /* banner controls */
+  .seg, .yearsel, header .hbtn, .avatar { border:0 !important; background:rgba(255,255,255,.13) !important;
+        -webkit-backdrop-filter:blur(10px) saturate(180%); backdrop-filter:blur(10px) saturate(180%);
+        box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.42), inset -1px -1px 1px rgba(255,255,255,.14), inset 0 0 0 .5px rgba(255,255,255,.22) !important;
+        transition:transform .4s var(--spring), background .25s; }
+  .seg { position:relative; }
+  .seg button { position:relative; z-index:1; background:transparent !important; box-shadow:none !important; transition:color .3s, transform .4s var(--spring); }
+  .seg button.on { color:#0b6e63; }
+  .seg .lens { position:absolute; z-index:0; top:3px; left:3px; height:30px; width:80px; border-radius:999px; pointer-events:none;
+        background:rgba(255,255,255,.94);
+        box-shadow:inset 1.5px 1.5px 1px #fff, inset -1px -1px 1px rgba(11,110,99,.10), 0 3px 10px rgba(0,40,35,.22);
+        transition:left .55s var(--spring), width .55s var(--spring); }
+  header .hbtn.primary { background:rgba(255,255,255,.94) !important; color:#0b6e63;
+        box-shadow:inset 1.5px 1.5px 1px #fff, inset -1px -1px 1px rgba(11,110,99,.10), 0 3px 10px rgba(0,40,35,.22) !important; }
+  header .hbtn:active, .yearsel:active, .seg button:active { transform:scale(1.08); }
+  /* mild glass on the rest */
+  .panel { background:rgba(255,255,255,.72);
+        -webkit-backdrop-filter:blur(18px) saturate(170%); backdrop-filter:blur(18px) saturate(170%);
+        border:0; box-shadow:var(--rim), 0 10px 30px rgba(11,110,99,.09); }
+  .kpi, #tab-pay .duebox, #tab-clients .duebox, .csugg, .lo, .ccard { box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.8), inset -1px -1px 1px rgba(255,255,255,.35), 0 8px 22px rgba(11,110,99,.11); }
+  .field input, .field select, textarea.paste { background:rgba(255,255,255,.6); border-color:rgba(11,110,99,.15); }
+  .btn { transition:transform .4s var(--spring), box-shadow .2s;
+        box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.4), inset -1px -1px 1px rgba(255,255,255,.12), 0 6px 16px rgba(11,110,99,.26); }
+  .btn:active { transform:scale(1.05); }
+  .btn.ghost { background:rgba(255,255,255,.55); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:0;
+        box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.9), inset -1px -1px 1px rgba(11,110,99,.08), inset 0 0 0 .5px rgba(11,110,99,.12), 0 3px 10px rgba(11,110,99,.08); }
+  @media (prefers-reduced-motion:reduce) { nav .lens, .seg .lens, nav, nav button { transition:none !important; } .tab.active { animation:none; } }
+  /* ---- Card Milestones, glass look ---- */
+  .ci { width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  details.chold { border:0; border-radius:22px; background:rgba(255,255,255,.62); -webkit-backdrop-filter:blur(14px) saturate(170%); backdrop-filter:blur(14px) saturate(170%);
+        box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.85), inset -1px -1px 1px rgba(255,255,255,.35), 0 8px 24px rgba(11,110,99,.10); overflow:hidden; }
+  details.chold > summary { display:grid !important; grid-template-columns:auto 1fr auto; align-items:center; column-gap:12px; row-gap:2px; padding:14px 14px; }
+  details.chold > summary::after { content:none !important; display:none; }
+  details.chold > summary .cav { grid-row:1 / span 2; width:42px; height:42px; border-radius:14px; display:grid; place-items:center; color:#fff; font-weight:800; font-size:15px; letter-spacing:.02em;
+        background:linear-gradient(135deg, #13a08f, #0b6e63); box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.45), 0 4px 12px rgba(11,110,99,.25); }
+  details.chold > summary h3 { grid-column:2; grid-row:1 !important; font-size:16.5px; }
+  details.chold > summary .csum { grid-column:2 !important; grid-row:2 !important; font-size:12.5px; color:#5b6866; }
+  details.chold > summary .cchev { grid-column:3; grid-row:1 / span 2; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; color:#0b6e63;
+        background:rgba(255,255,255,.7); box-shadow:inset 1px 1px 1px #fff, inset -1px -1px 1px rgba(11,110,99,.08), 0 2px 8px rgba(11,110,99,.12); transition:transform .45s var(--spring); }
+  details.chold > summary .cchev .ci { width:16px; height:16px; stroke-width:2.4; }
+  details.chold[open] > summary .cchev { transform:rotate(180deg); }
+  details.chold .cgrid { padding:2px 12px 14px; gap:12px; }
+  .ccard { --cc:#0b6e63; --g1:#13a08f; --g2:#0b6e63; border:0 !important; border-radius:20px; padding:15px 15px 13px;
+        background:radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--cc) 10%, transparent), transparent 60%), rgba(255,255,255,.78) !important;
+        box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.9), inset -1px -1px 1px rgba(255,255,255,.4), 0 6px 18px rgba(11,110,99,.09) !important; }
+  .ccard::before { content:none !important; }
+  .ccard.ontrack { --cc:#0b6e63; --g1:#2bb5a2; --g2:#0b6e63; }
+  .ccard.done { --cc:#2e7d32; --g1:#5cbf6a; --g2:#2e7d32; }
+  .ccard.nomile { --cc:#64748b; --g1:#94a3b8; --g2:#64748b; }
+  .ccard.behind { --cc:#a5604d; --g1:#d9a38c; --g2:#b06a57; }
+  .ccard.far { --cc:#7d3f35; --g1:#b06a57; --g2:#7d3f35; }
+  .cs-tag.warn { background:#f8ebe5 !important; color:#8a4a3c !important; }
+  .ccard .cname { font-size:15.5px; color:#13302b; }
+  .ccard .pill { display:inline-flex; align-items:center; gap:6px; padding:5px 11px 5px 9px; font-size:11.5px; color:var(--cc); background:color-mix(in srgb, var(--cc) 11%, rgba(255,255,255,.85));
+        box-shadow:inset 1px 1px 1px rgba(255,255,255,.9), inset 0 0 0 1px color-mix(in srgb, var(--cc) 18%, transparent); }
+  .ccard .pill i { width:7px; height:7px; border-radius:50%; background:linear-gradient(135deg, var(--g1), var(--g2)); box-shadow:0 0 0 3px color-mix(in srgb, var(--cc) 16%, transparent); }
+  .ccard .cspent { font-size:24px; color:#13302b; letter-spacing:-.01em; }
+  .ccard .cpct { font-size:16px; background:linear-gradient(90deg, var(--g2), var(--g1)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .cbar { height:10px; border-radius:999px; background:rgba(11,110,99,.09); box-shadow:inset 0 1px 2px rgba(11,110,99,.14), inset 0 -1px 0 rgba(255,255,255,.7); margin:4px 0 32px; }
+  .cbar .fill { border-radius:999px; background:linear-gradient(90deg, var(--g1), var(--g2)) !important; box-shadow:0 2px 8px color-mix(in srgb, var(--cc) 35%, transparent), inset 0 1px 0 rgba(255,255,255,.35); min-width:10px; }
+  .cbar .tick { top:calc(100% + 3px); bottom:auto; width:0; height:0; margin-left:-6px; opacity:1; background:none !important; box-shadow:none;
+        border-left:6px solid transparent; border-right:6px solid transparent; border-bottom:8px solid #13302b; border-radius:0; filter:drop-shadow(0 1px 1px rgba(255,255,255,.9)); }
+  .cbar .tick::after { content:none !important; }
+  .cbar .tick span { position:absolute; top:10px; left:0; transform:translateX(-50%); font-size:9.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#4d5e5a; white-space:nowrap; }
+  .cbar .tick.r span { transform:translateX(-85%); } .cbar .tick.l span { transform:translateX(-15%); }
+  .ccard .cgo { display:flex; align-items:flex-start; gap:6px; font-size:13.5px; color:#2b3a37; }
+  .ccard .cgo .ci { width:16px; height:16px; color:var(--cc); margin-top:1px; }
+  .ccard .cgo b { color:var(--cc); }
+  .ccard .cmeta { gap:6px; margin-top:10px; }
+  .ccard .chip { display:inline-flex; align-items:center; gap:5px; border:0; border-radius:999px; padding:4px 10px; font-size:11.5px; color:#3b4a47; background:rgba(255,255,255,.75);
+        box-shadow:inset 1px 1px 1px #fff, inset 0 0 0 1px rgba(11,110,99,.12); }
+  .ccard .chip .ci { width:13px; height:13px; color:#0b6e63; }
+  .ccard .chip.bad { color:#9f1239; } .ccard .chip.bad .ci { color:#9f1239; }
+  .ccard .cedit { display:inline-flex; align-items:center; gap:5px; }
+  .ccard .cedit .ci { width:13px; height:13px; }
+  nav { padding:5px 6px 6px; } nav.mini { padding:3px 4px 4px; }
+  nav .lens { box-shadow:inset 1.5px 1.5px 1px rgba(255,255,255,.55), inset -1px -1px 1px rgba(255,255,255,.2), inset 0 0 12px rgba(255,255,255,.12), 0 1px 6px rgba(11,110,99,.28) !important; }
 </style>
 </head>
 <body>
@@ -338,7 +508,6 @@
     <select id="yearSel" class="yearsel" title="Year"></select>
     <div class="seg" id="dealerSeg"></div>
     <button class="hbtn primary" id="btnConnect">Connect</button>
-    <button class="hbtn" id="btnSettings">Shortcuts</button>
     <button class="hbtn" id="btnNewYear" hidden title="Create next year's dealer sheets">Start next year</button>
   </div>
 </header>
@@ -414,14 +583,12 @@
   <div id="carryNote" style="max-width:1000px;margin:0 auto"></div>
   <div class="panel">
     <h2>Payment Received From The Dealer</h2>
-    <p class="hint">Goes into the dealer sheet's payment columns (Payment date, Sender, Bank, Got).</p>
     <div class="grid" id="payForm"></div>
     <div class="actions"><button class="btn" id="btnAddPay">Add to sheet</button><button class="btn ghost" id="btnClearPay">Clear</button></div>
     <div id="payNote"></div>
   </div>
   <div class="panel">
     <h2 id="lastPaysTitle">Last 5 Payments</h2>
-    <p class="hint">Newest entry first, for the dealer selected at the top. Tap Edit to fix a wrong entry.</p>
     <div id="lastPays"><div class="empty">Press Connect to see payments.</div></div>
     <div id="lastPayNote"></div>
   </div>
@@ -465,7 +632,6 @@
 <section class="tab" id="tab-last">
   <div class="panel">
     <h2 id="lastOrdersTitle">Last 5 Orders</h2>
-    <p class="hint">The 5 orders with the latest delivery dates for the dealer selected at the top, newest first, so you can see where your last entry was.</p>
     <div id="lastOrders"><div class="empty">Press Connect to see your orders.</div></div>
   </div>
 </section>
@@ -473,8 +639,7 @@
 <!-- ============ CARD MILESTONE ============ -->
 <section class="tab" id="tab-cards">
   <div class="panel">
-    <div class="ihead"><h2>Card Milestones</h2><button class="btn small ghost" id="btnCards">Refresh</button></div>
-    <p class="hint">Yearly spend needed to get each card's annual fee waived, counted from Digital Den orders paid with that card (both dealers, by order date; cancelled and returned orders don't count). A card year runs from the day after its renewal date to the renewal date a year later.</p>
+    <div class="ihead"><h2>Card Milestones</h2><button class="btn small" id="btnCards">Refresh</button></div>
     <div id="cardsBox"><div class="empty">Press Connect to see your cards.</div></div>
   </div>
   <div class="panel">
@@ -499,11 +664,10 @@
 <!-- ============ DASHBOARD ============ -->
 <section class="tab" id="tab-dash">
   <div class="panel">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <h2 style="margin:0">Business Dashboard</h2>
+    <div class="ihead">
+      <h2>Business Dashboard</h2>
       <button class="btn small" id="btnDash">Refresh</button>
     </div>
-    <p class="hint">Every year and both dealers, read straight from your Google Sheets. Takes a few seconds to load.</p>
     <div id="dashBox"><div class="empty">Open this tab after connecting to see the dashboard.</div></div>
   </div>
 </section>
@@ -619,15 +783,6 @@
   <div class="row"><button class="btn ghost" id="gDisconnect">Disconnect</button><button class="btn ghost" data-close>Close</button><button class="btn" id="gSave">Connect</button></div>
 </dialog>
 
-<dialog id="dlgSettings">
-  <h3>Shortcuts</h3>
-  <p class="hint">One per line as <b>CODE = full text</b>. Saved only in this browser.</p>
-  <b>Address shortcuts</b>
-  <textarea id="setAddr" placeholder="LKO = Triveni Nagar First FRJ Colony, ..."></textarea>
-  <b>Platform shortcuts</b>
-  <textarea id="setPlat" style="min-height:70px"></textarea>
-  <div class="row"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="saveSettings">Save</button></div>
-</dialog>
 
 <script>
 "use strict";
@@ -1710,7 +1865,7 @@ function renderMoney() {
   const row = (sg, label, v, cls = "") => `<div class="srow ${cls}"><span class="sl">${label}</span><span class="sg">${sg}</span><span class="sv">${inr(v)}</span></div>`;
   $("dueSum").innerHTML = (carry ? row(carry > 0 ? "" : "−", carry > 0 ? `Due from ${year - 1}` : `Paid ahead in ${year - 1}`, Math.abs(carry)) : "") +
     row(carry ? "+" : "", `Delivered in ${year}`, toGet) + row("−", `Received in ${year}`, got + carry, "rcv") +
-    (Object.keys(L.dealers).length > 1 ? `<div class="allbox"><span>All dealers together</span><b>${inr(all)}</b></div>` : "");
+    (Object.keys(L.dealers).length > 1 ? `<div class="allbox"><span>All Dealers Together</span><b>${inr(all)}</b></div>` : "");
   $("dueSub").innerHTML = pending ? `<span class="chip">${inr(pending)} not counted yet · orders not delivered</span>` : "";
   renderRemind();
   renderOldest(D);
@@ -1750,6 +1905,16 @@ function openCards() {
   if (!DASH.loadedAt || Date.now() - DASH.loadedAt > 5 * 60000) { if (!DASH.loading) { $("cardsBox").innerHTML = `<div class="empty">Reading your orders…</div>`; loadDash(); } }
   else renderCards();
 }
+const CI = {
+  cal: '<svg class="ci" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  clock: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  bag: '<svg class="ci" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>',
+  limit: '<svg class="ci" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>',
+  check: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/></svg>',
+  warn: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg>',
+  edit: '<svg class="ci" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  chev: '<svg class="ci" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>'
+};
 function renderCards() {
   const box = $("cardsBox"); if (!box) return;
   const cards = (L.cards || []);
@@ -1769,7 +1934,7 @@ function renderCards() {
     const pct = c.mile > 0 ? spent / c.mile : 0, tpct = gone / total, need = Math.max(0, c.mile - spent);
     let cls = "nomile", pill = "No milestone";
     if (c.mile > 0) {
-      if (spent >= c.mile) { cls = "done"; pill = "Reached ✓"; }
+      if (spent >= c.mile) { cls = "done"; pill = "Reached"; }
       else if (pct >= tpct - 0.05) { cls = "ontrack"; pill = "On track"; }
       else if (pct >= tpct - 0.25) { cls = "behind"; pill = "Behind"; }
       else { cls = "far"; pill = "Far behind"; }
@@ -1781,35 +1946,34 @@ function renderCards() {
   const stillAll = items.reduce((t, x) => t + x.need, 0), soon = items.filter(x => x.c.mile > 0 && x.cls !== "done" && x.left <= 30);
   const card = x => {
     const c = x.c, months = Math.max(1, Math.ceil(x.left / 30.4));
-    const go = !c.mile ? `Spent ${inr(x.spent)} this card year.`
-      : x.cls === "done" ? `🎉 Milestone reached${x.spent > c.mile ? `, ${inr(x.spent - c.mile)} over` : ""}. Annual fee should be waived.`
-      : `<b>${inr(x.need)}</b> to go · about <b>${inr(x.need / months)}</b>/month for ${months} month${months === 1 ? "" : "s"}`;
+    const go = !c.mile ? `<span>Spent ${inr(x.spent)} this card year.</span>`
+      : x.cls === "done" ? `${CI.check}<span>Milestone reached${x.spent > c.mile ? `, ${inr(x.spent - c.mile)} over` : ""}. Annual fee should be waived.</span>`
+      : `<span><b>${inr(x.need)}</b> to go · about <b>${inr(x.need / months)}</b>/month for ${months} month${months === 1 ? "" : "s"}</span>`;
     return `<div class="ccard ${x.cls}">
-      <div class="ctop"><div><div class="cname">${esc(cardShort(c.name))}</div>${c.note ? `<div class="cnote">${esc(c.note)}</div>` : ""}</div><span class="pill">${x.pill}</span></div>
+      <div class="ctop"><div><div class="cname">${esc(cardShort(c.name))}</div>${c.note ? `<div class="cnote">${esc(c.note)}</div>` : ""}</div><span class="pill"><i></i>${x.pill}</span></div>
       <div class="cnums"><div><span class="cspent">${inr(x.spent)}</span> <span class="cof">${c.mile ? "of " + inr(c.mile) : ""}</span></div>${c.mile ? `<span class="cpct">${Math.floor(Math.min(x.pct, 9.99) * 100)}%</span>` : ""}</div>
-      ${c.mile ? `<div class="cbar"><div class="fill" style="width:${Math.min(100, x.pct * 100)}%"></div><div class="tick" style="left:calc(${Math.min(100, x.tpct * 100)}% - 1px)" title="Where you'd be with even spending"></div></div>` : ""}
+      ${c.mile ? `<div class="cbar"><div class="fill" style="width:${Math.min(100, x.pct * 100)}%"></div><div class="tick${x.tpct > .88 ? " r" : x.tpct < .12 ? " l" : ""}" style="left:${Math.min(100, x.tpct * 100)}%" title="Where you'd be today with even spending"><span>Today</span></div></div>` : ""}
       <div class="cgo">${go}</div>
       <div class="cmeta">
-        ${x.cy ? `<span class="chip">📅 ${dt(x.cy.start)} → ${dt(x.cy.end)}</span><span class="chip">⏳ ${x.left} day${x.left === 1 ? "" : "s"} left</span>` : `<span class="chip">Add a renewal date</span>`}
-        ${c.limit ? `<span class="chip">Limit ${inr(c.limit)}</span>` : ""}
-        <span class="chip">${x.n} order${x.n === 1 ? "" : "s"}</span>
-        ${!x.everUsed ? `<span class="chip" style="color:#c62828">No orders found with this name</span>` : ""}
+        ${x.cy ? `<span class="chip">${CI.cal}${dt(x.cy.start)} – ${dt(x.cy.end)}</span><span class="chip">${CI.clock}${x.left} day${x.left === 1 ? "" : "s"} left</span>` : `<span class="chip">${CI.cal}Add a renewal date</span>`}
+        ${c.limit ? `<span class="chip">${CI.limit}Limit ${inr(c.limit)}</span>` : ""}
+        <span class="chip">${CI.bag}${x.n} order${x.n === 1 ? "" : "s"}</span>
+        ${!x.everUsed ? `<span class="chip bad">${CI.warn}No orders found with this name</span>` : ""}
+        <button class="cedit" data-cedit="${c.row}">${CI.edit}Edit</button>
       </div>
-      <button class="cedit" data-cedit="${c.row}">Edit</button>
     </div>`;
   };
   let html = `<div class="kpis">
       <div class="kpi net"><div class="lbl">Milestones reached</div><div class="val">${done} / ${withMile}</div><div class="sub">cards this card year</div></div>
-      <div class="kpi"><div class="lbl">Still to spend</div><div class="val">${inr(stillAll)}</div><div class="sub">across all cards</div></div>
       <div class="kpi"><div class="lbl">Renewing in 30 days, not reached</div><div class="val">${soon.length}</div><div class="sub">${soon.length ? esc(soon.map(x => cardWhose(x.c.name) + cardShort(x.c.name)).join(", ")) : "none"}</div></div>
-    </div>${cardSuggest(items)}
-    <div class="dsmall" style="margin:-4px 0 4px">The thin mark on each bar is where you'd be today if you spent evenly through the card year.</div>`;
+      <div class="kpi wide"><div class="lbl">Still to spend</div><div class="val big">${inr(stillAll)}</div><div class="sub">across all cards</div></div>
+    </div>${cardSuggest(items)}`;
   const openH = (() => { try { return JSON.parse(lsGet("cardsOpen") || "[]"); } catch (e) { return []; } })();
   for (const h of order) {
     const list = items.filter(x => x.c.holder === h); if (!list.length) continue;
     const reached = list.filter(x => x.cls === "done").length, togo = list.reduce((t, x) => t + x.need, 0);
     list.sort((a, b) => (a.cls === "done") - (b.cls === "done") || a.left - b.left);   // unreached first, nearest renewal first
-    html += `<details class="chold" data-holder="${esc(h)}" ${openH.includes(h) ? "open" : ""}><summary><h3>${esc(h)}</h3><span class="csum">${list.length} card${list.length === 1 ? "" : "s"} · ${reached} reached${togo ? ` · ${inr(togo)} to go` : ""}</span></summary><div class="cgrid">${list.map(card).join("")}</div></details>`;
+    html += `<details class="chold" data-holder="${esc(h)}" ${openH.includes(h) ? "open" : ""}><summary><span class="cav">${esc(h.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase())}</span><h3>${esc(h)}</h3><span class="cchev">${CI.chev}</span><span class="csum">${list.length} card${list.length === 1 ? "" : "s"} · ${reached} reached${togo ? ` · ${inr(togo)} to go` : ""}</span></summary><div class="cgrid">${list.map(card).join("")}</div></details>`;
   }
   box.innerHTML = html + `<p class="hint" style="margin-top:12px">Updated ${DASH.loadedAt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.</p>`;
 }
@@ -1818,20 +1982,21 @@ function renderCards() {
 const isRupayCard = name => /\brupay\b/i.test(String(name));
 function cardSuggest(items) {
   const groups = [
-    { title: "Normal Credit Cards", icon: "💳", list: items.filter(x => !isRupayCard(x.c.name)) },
-    { title: "Rupay Credit Cards", icon: "🔷", list: items.filter(x => isRupayCard(x.c.name)) }];
+    { title: "Normal Credit Cards", cls: "norm", list: items.filter(x => !isRupayCard(x.c.name)) },
+    { title: "Rupay Credit Cards", cls: "rupay", list: items.filter(x => isRupayCard(x.c.name)) }];
   return `<div class="csuggs">${groups.map(g => cardSuggestBox(g)).join("")}</div>`;
 }
-function cardSuggestBox({ title, icon, list }) {
-  const head = `<h4>${icon} ${title}: use these first</h4><div class="sub">${list.length} card${list.length === 1 ? "" : "s"}</div>`;
-  if (!list.length) return `<div class="csugg">${head}<div class="none">No ${title.toLowerCase()} yet.</div></div>`;
+function cardSuggestBox({ title, cls, list }) {
+  const head = `<div class="cs-head"><span class="cs-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg></span><div><h4>${title}</h4><div class="sub">Use These First · ${list.length} card${list.length === 1 ? "" : "s"}</div></div></div>`;
+  if (!list.length) return `<div class="csugg ${cls}">${head}<div class="none">No ${title.toLowerCase()} yet.</div></div>`;
   const open = list.filter(x => x.c.mile > 0 && x.cls !== "done" && x.cy), done = list.filter(x => x.cls === "done");
-  if (!open.length) return `<div class="csugg">${head}<div class="none">${done.length ? `Every ${title.replace(/s$/, "").toLowerCase()} with a milestone has reached it this card year.` : "None of these cards has a milestone and a renewal date yet."} Use whichever gives the best offer.</div></div>`;
+  if (!open.length) return `<div class="csugg ${cls}">${head}<div class="none">${done.length ? `Every ${title.replace(/s$/, "").toLowerCase()} with a milestone has reached it this card year.` : "None of these cards has a milestone and a renewal date yet."} Use whichever gives the best offer.</div></div>`;
   for (const x of open) { x.perDay = x.need / Math.max(1, x.left + 1); x.behindBy = Math.max(0, x.c.mile * x.tpct - x.spent); }
   open.sort((a, b) => (b.behindBy > 0) - (a.behindBy > 0) || b.perDay - a.perDay);
-  const li = x => `<li><b>${esc(cardWhose(x.c.name) + cardShort(x.c.name))}</b>: ${inr(x.need)} to go in ${x.left} day${x.left === 1 ? "" : "s"} (about ${inr(x.need / Math.max(1, Math.ceil(x.left / 30.4)))}/month)<span class="why"> · ${x.behindBy > 0 ? `${inr(x.behindBy)} behind pace` : "on pace"}${x.left <= 30 ? " · renews soon" : ""}</span></li>`;
-  return `<div class="csugg">${head}<ol>${open.slice(0, 3).map(li).join("")}</ol>` +
-    (done.length ? `<div style="font-size:12.5px;color:#8a6d3b;margin-top:6px">Already reached, no need to push: ${esc(done.map(x => cardWhose(x.c.name) + cardShort(x.c.name)).join(", "))}.</div>` : "") + `</div>`;
+  const li = (x, i) => `<li><span class="cs-n">${i + 1}</span><div class="cs-body"><div class="cs-top"><b>${esc(cardWhose(x.c.name) + cardShort(x.c.name))}</b><span class="cs-need">${inr(x.need)}</span></div>
+    <div class="cs-meta">${x.left} day${x.left === 1 ? "" : "s"} left · about ${inr(x.need / Math.max(1, Math.ceil(x.left / 30.4)))}/month</div>
+    <div class="cs-tags"><span class="cs-tag ${x.behindBy > 0 ? "warn" : "ok"}">${x.behindBy > 0 ? `${inr(x.behindBy)} behind pace` : "On pace"}</span>${x.left <= 30 ? `<span class="cs-tag warn">Renews soon</span>` : ""}</div></div></li>`;
+  return `<div class="csugg ${cls}">${head}<ol>${open.slice(0, 3).map(li).join("")}</ol></div>`;
 }
 $("cardsBox").addEventListener("toggle", e => {
   const d = e.target; if (!d.matches || !d.matches("details.chold")) return;
@@ -1991,7 +2156,7 @@ function renderProfit() {
       <div class="kpi net"><div class="lbl">Net profit, ${label(thisMonth)}</div><div class="val">${inr(cur ? net(cur) : 0)}</div></div>
       <div class="kpi net"><div class="lbl">Net profit, all months</div><div class="val">${inr(net(tot))}</div></div>
       <div class="kpi"><div class="lbl">Commission cut, all months</div><div class="val">${inr(tot.cut)}</div></div>
-      <div class="kpi net"><div class="lbl">All dealers, net profit</div><div class="val">${inr(allNet)}</div></div>
+      <div class="kpi net mid"><div class="lbl">All dealers, net profit</div><div class="val">${inr(allNet)}</div></div>
     </div>` + (profitView === "combined" ? combinedTable(keys, label) : `
     <div class="scroll"><table class="list"><tr><th>Month</th><th class="num opt2">Orders</th><th class="num">Commission</th><th class="num opt">Cashback</th><th class="num opt">Bulk extra</th><th class="num opt2">Comm. cut</th><th class="num">Net profit</th><th class="opt" style="width:20%"></th></tr>` +
     keys.map(k => { const m = months[k], n = net(m);
@@ -2010,8 +2175,8 @@ function combinedTable(keys, label) {
   const legend = ds.map(d => `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:12px"><span style="width:10px;height:10px;border-radius:2px;background:${PROFIT_COLORS[d] || "#5c6bc0"}"></span>${esc(DEALERS[d].name)}</span>`).join("");
   const cell = v => `<td class="num${v < 0 ? " neg" : ""}">${v ? inr(v) : "-"}</td>`;
   return `<div class="dsmall" style="margin:0 0 6px">${legend}</div>
-    <div class="scroll"><table class="list"><tr><th>Month</th>${ds.map(d => `<th class="num">${esc(DEALERS[d].name)}</th>`).join("")}<th class="num">Total Profit</th><th class="opt" style="width:20%"></th></tr>` +
-    rowsN.map(r => `<tr><td>${label(r.k)}</td>${ds.map(d => cell(r[d])).join("")}<td class="num${r.total < 0 ? " neg" : ""}"><b>${inr(r.total)}</b></td><td class="opt">${bar(r)}</td></tr>`).join("") +
+    <div class="scroll"><table class="list ptab"><tr><th>Month</th>${ds.map(d => `<th class="num"><span class="full">${esc(DEALERS[d].name)}</span><span class="short">${esc(DEALERS[d].name.split(" ")[0])}</span></th>`).join("")}<th class="num"><span class="full">Total Profit</span><span class="short">Total</span></th><th class="opt" style="width:20%"></th></tr>` +
+    rowsN.map(r => `<tr><td><span class="full">${label(r.k)}</span><span class="short">${label(r.k)}</span></td>${ds.map(d => cell(r[d])).join("")}<td class="num${r.total < 0 ? " neg" : ""}"><b>${inr(r.total)}</b></td><td class="opt">${bar(r)}</td></tr>`).join("") +
     `<tr class="total"><td>Total</td>${ds.map(d => `<td class="num">${inr(tot[d])}</td>`).join("")}<td class="num">${inr(tot.total)}</td><td class="opt"></td></tr></table></div>`;
 }
 $("profitSeg").addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (!b) return; profitView = b.dataset.pv; lsSet("profitView", profitView); renderProfit(); });
@@ -2051,6 +2216,13 @@ $("btnAddPay").addEventListener("click", async () => {
 $("btnClearPay").addEventListener("click", () => { resetPayForm(); note("payNote"); });
 
 /* ======================= clients tab ======================= */
+/* order date of the oldest transaction not yet covered by what was given (oldest first) */
+function clientOldestUnpaid(b) {
+  let covered = b.owed - b.left;
+  const ts = b.entries.filter(e => e.amt > 0).sort((x, y) => (x.od ? +x.od : Infinity) - (y.od ? +y.od : Infinity));
+  for (const e of ts) { if (covered + 0.5 >= e.amt) { covered -= e.amt; continue; } return e.od instanceof Date ? e.od : null; }
+  return null;
+}
 function renderClients() {
   if (!connected) return;
   const C = L.clients;
@@ -2072,13 +2244,18 @@ function renderClients() {
     adv ? ["Get back", inr(adv), "pur"] : ["Settled", `${C.filter(b => Math.round(b.left) === 0).length} of ${C.length}`, "grn"],
     adv ? [net < 0 ? "Net to you" : net > 0 ? "Net to give" : "Net", inr(Math.abs(net)), net < 0 ? "grn" : ""] : null
   ].filter(Boolean).map(([l, v, c]) => `<div class="ctile ${c}"><span>${l}</span><b>${v}</b></div>`).join("");
-  $("clientCards").innerHTML = C.map((b, i) => {
+  const order = C.map((b, i) => ({ b, i, od: clientOldestUnpaid(b) })).sort((x, y) => {
+    const g = v => Math.round(v.b.left) > 0 ? 0 : Math.round(v.b.left) < 0 ? 1 : 2;   // to get money, then holding extra, then settled
+    return g(x) - g(y) || (g(x) === 0 ? ((x.od ? +x.od : Infinity) - (y.od ? +y.od : Infinity) || y.b.left - x.b.left) : g(x) === 1 ? x.b.left - y.b.left : 0);
+  });
+  $("clientCards").innerHTML = order.map(({ b, i, od }) => {
     const zero = Math.round(b.left) === 0, extra = Math.round(b.left) < 0;
+    const waitDays = !zero && !extra && od ? Math.max(0, Math.round((today() - od) / 864e5)) : null;
     const rows = b.entries.map(e => `<tr><td>${fmtDate(e.od)}</td><td class="num">${e.amt !== null ? inr(e.amt) : ""}</td><td class="num">${e.given !== null ? inr(e.given) : ""}</td><td>${esc(fmtDate(e.gdate))}</td><td>${esc(e.note)}</td><td>${e.given !== null || e.gdate || e.note ? `<button class="btn small ghost" data-editgiven="${i}:${e.row}">Edit</button>` : ""}</td></tr>`).join("");
     return `<div class="ccard ${zero ? "zero" : extra ? "extra" : ""}">
       <h3>${esc(b.name)}</h3>
       <div class="left">${inr(b.left)}</div>
-      <div class="meta">${extra ? "you will get this back" : "left to give"} · owed ${inr(b.owed)} · given ${inr(b.given)} · ${b.entries.filter(e => e.amt !== null).length} transactions</div>
+      <div class="meta">${extra ? "you will get this back" : "left to give"}${waitDays !== null ? ` · oldest unpaid ${imgDate(od)} (${waitDays} day${waitDays === 1 ? "" : "s"})` : ""} · owed ${inr(b.owed)} · given ${inr(b.given)} · ${b.entries.filter(e => e.amt !== null).length} transactions</div>
       <div class="btns" style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn small" data-pay="${i}">Pay</button>
         ${Math.round(b.left) < 0 ? `<button class="btn small" data-back="${i}">Received back</button>` : ""}
@@ -2493,8 +2670,11 @@ $("btnRemind").addEventListener("click", async () => {
   if (!R || R.due <= 1) { note("remindNote", "info", `Nothing is due from ${esc(DEALERS[dealer].name)}, so there's no reminder to send.`); return; }
   $("btnRemind").disabled = true;
   try {
-    const k = dealer, how = await shareImage(drawReminder(R), `Payment_Reminder_${R.dealer.replace(/\W+/g, "_")}.png`, `Payment reminder for ${R.dealer}`);
-    if (how) { const log = remindLog(); log[k] = Date.now(); lsSet("remind", JSON.stringify(log)); renderRemind(); }
+    const k = dealer, img = drawReminder(R), log = remindLog(), before = log[k];
+    log[k] = Date.now(); lsSet("remind", JSON.stringify(log));   // saved first: the phone may reload this page while WhatsApp is open
+    const how = await shareImage(img, `Payment_Reminder_${R.dealer.replace(/\W+/g, "_")}.png`, `Payment reminder for ${R.dealer}`);
+    if (!how) { const l2 = remindLog(); if (before) l2[k] = before; else delete l2[k]; lsSet("remind", JSON.stringify(l2)); }   // share cancelled
+    renderRemind();
   }
   catch (e) { note("remindNote", "err", esc(e.message)); }
   finally { $("btnRemind").disabled = false; }
@@ -2637,7 +2817,25 @@ $("trackQ").addEventListener("keydown", e => { if (e.key === "Enter") searchTrac
 
 /* ======================= dealer picker, tabs, render ======================= */
 function renderDealerSeg() {
-  $("dealerSeg").innerHTML = Object.entries(DEALERS).map(([k, d]) => `<button data-dealer="${k}" class="${k === dealer ? "on" : ""}">${esc(d.name)}</button>`).join("");
+  const seg = $("dealerSeg"), btns = seg.querySelectorAll("button[data-dealer]");
+  if (btns.length === Object.keys(DEALERS).length) btns.forEach(b => b.classList.toggle("on", b.dataset.dealer === dealer));
+  else seg.innerHTML = `<span class="lens"></span>` + Object.entries(DEALERS).map(([k, d]) => `<button data-dealer="${k}" class="${k === dealer ? "on" : ""}">${esc(d.name)}</button>`).join("");
+  placeLens(seg, seg.querySelector("button.on"));
+}
+/* glass lens that slides and squishes like Apple's Liquid Glass */
+function placeLens(box, btn, instant) {
+  if (!box || !btn) return;
+  let lens = box.querySelector(":scope > .lens");
+  if (!lens) { lens = document.createElement("span"); lens.className = "lens"; box.prepend(lens); instant = true; }
+  const moved = lens.dataset.at && lens.dataset.at !== (btn.dataset.tab || btn.dataset.dealer);
+  if (instant) lens.style.transition = "none";
+  lens.style.left = btn.offsetLeft + "px"; lens.style.width = btn.offsetWidth + "px";
+  const r = btn.getBoundingClientRect(), br = box.getBoundingClientRect();
+  lens.style.top = (r.top - br.top - box.clientTop) + "px"; lens.style.height = r.height + "px";
+  lens.dataset.at = btn.dataset.tab || btn.dataset.dealer;
+  if (instant) { void lens.offsetWidth; lens.style.transition = ""; }
+  else if (moved && lens.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    lens.animate([{ transform: "scale(1,1)" }, { transform: "scale(1.14,.84)", offset: .35 }, { transform: "scale(.97,1.04)", offset: .7 }, { transform: "scale(1,1)" }], { duration: 560, easing: "ease-out" });
 }
 // the same rose-gold mandala as the shared pictures, behind the top banner
 (() => { try { const c = document.createElement("canvas"); c.width = c.height = 900; drawMandala(c.getContext("2d"), 450, 450);
@@ -2647,7 +2845,7 @@ $("dealerSeg").addEventListener("click", e => {
   dealer = k; lsSet("dealer", k); renderDealerSeg(); resetOrderForm(); note("orderNote"); renderAll();
 });
 /* ---------- swipe left / right to change tabs (phones + laptop trackpads) ---------- */
-const APP_VERSION = "v14.12-4";
+const APP_VERSION = "v14.12-9";
 function goTab(dir) {
   const tabs = [...document.querySelectorAll("nav button")], i = tabs.findIndex(b => b.classList.contains("active"));
   const next = tabs[i + dir];
@@ -2877,16 +3075,31 @@ function renderLastOrders() {
   for (const r of Object.values(D.rows)) if (r.deliveryObj) all.push({ k: dealer, r });
   all.sort((a, b) => (b.r.deliveryObj - a.r.deliveryObj) || (b.r.row - a.r.row));
   const top = all.slice(0, 5);
-  $("lastOrders").innerHTML = top.length ? top.map(({ k, r }, i) => `<div class="panel" style="margin:10px 0;border-left:4px solid ${i === 0 ? "var(--light)" : "var(--mid)"}">
-      <h2>${i === 0 ? "🆕 " : ""}${fmtDate(r.deliveryObj)} · Row ${r.row}</h2>
-      <table class="list">${[["Delivery Status", r.status], ["Parcel Name", r.name], ["Model", r.model || r.platform], ["Tracking ID", r.tracking], ["Card Details", r.card], ["Amount Paid By", r.paid_by], ["Amount", r.amount ? inr(num(r.amount)) : ""], ["Order Date", fmtDate(r.dateObj)]]
-        .filter(([, v]) => v).map(([l, v]) => `<tr><td style="color:#5b6866;width:38%">${l}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table></div>`).join("")
+  $("lastOrders").innerHTML = top.length ? top.map(({ k, r }, i) => `<div class="lo${i === 0 ? " latest" : ""}">
+      <div class="lo-head"><div><div class="lo-date">${fmtDate(r.deliveryObj)}</div><div class="lo-row">Row ${r.row}${r.status ? ` · ${esc(r.status)}` : ""}</div></div>${i === 0 ? `<span class="lo-tag">Latest</span>` : ""}${r.amount ? `<div class="lo-amt">${inr(num(r.amount))}</div>` : ""}</div>
+      <div class="lo-grid">${[["Parcel Name", r.name], ["Model", r.model || r.platform], ["Tracking ID", r.tracking], ["Card", r.card], ["Paid By", r.paid_by], ["Order Date", fmtDate(r.dateObj)]]
+        .filter(([, v]) => v).map(([l, v]) => `<div class="lo-f"><span>${l}</span><b>${esc(v)}</b></div>`).join("")}</div></div>`).join("")
     : `<div class="empty">No orders with a delivery date yet.</div>`;
 }
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + b.dataset.tab));
+  placeLens(document.querySelector("nav"), b);
+  b.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
 }));
+/* the glass tab bar shrinks while scrolling down and grows back when scrolling up */
+(() => {
+  const nav = document.querySelector("nav"); let last = 0, raf = 0;
+  const follow = () => { const end = performance.now() + 520; const step = () => { placeLens(nav, nav.querySelector("button.active"), true); if (performance.now() < end) raf = requestAnimationFrame(step); }; cancelAnimationFrame(raf); step(); };
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("scroll", () => {
+    const y = t.scrollTop, mini = nav.classList.contains("mini");
+    if (y > 60 && y > last + 4 && !mini) { nav.classList.add("mini"); follow(); }
+    else if ((y < last - 4 || y < 20) && mini) { nav.classList.remove("mini"); follow(); }
+    last = y;
+  }, { passive: true }));
+  const init = () => { placeLens(nav, nav.querySelector("button.active"), true); placeLens($("dealerSeg"), $("dealerSeg").querySelector("button.on"), true); };
+  addEventListener("resize", init); addEventListener("load", init); if (document.fonts) document.fonts.ready.then(init); setTimeout(init, 50);
+})();
 
 /* ======================= years ======================= */
 function latestYear() { return YEARS.length ? YEARS[YEARS.length - 1] : ""; }
@@ -2957,8 +3170,6 @@ $("gSave").addEventListener("click", async () => {
   catch (e) { note("gNote", "err", esc(e.message)); } finally { $("gSave").disabled = false; }
 });
 $("gDisconnect").addEventListener("click", () => { remote = null; connected = false; lsSet("remote", "null"); forgetCopies(); $("fileStatus").textContent = "Not connected"; $("dlgConnect").close(); });
-$("btnSettings").addEventListener("click", () => { $("setAddr").value = loadMap("addr", "").txt; $("setPlat").value = loadMap("plat", DEFAULT_PLATFORMS).txt; $("dlgSettings").showModal(); });
-$("saveSettings").addEventListener("click", () => { lsSet("addr", $("setAddr").value); lsSet("plat", $("setPlat").value); addrMap = loadMap("addr", "").map; platMap = loadMap("plat", DEFAULT_PLATFORMS).map; $("dlgSettings").close(); });
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
 
 /* ======================= dashboard (all years) ======================= */
